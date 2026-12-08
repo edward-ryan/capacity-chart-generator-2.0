@@ -1,5 +1,5 @@
 import { cleanNumber, formatValue } from '../format';
-import { DrawCtx, setFont, wrapText, ellipsize, maxWidth, short } from './common';
+import { DrawCtx, setFont, wrapText, ellipsize, maxWidth, short, widestWord } from './common';
 import { drawMeta } from './meta';
 
 const niceStep = (maxValue: number, density: number) => {
@@ -118,7 +118,8 @@ export const drawBar = (ctx: DrawCtx) => {
       labelLines = data.map((d, i) => {
         setFont(p, 'Basel Grotesk', labelSize, i === highIdx);
         const w = wrapText(p, d.label, colW(i), 3);
-        if (w.truncated) anyTrunc = true;
+        // Shrink the type before splitting a word ("Septemb / er") or cutting lines.
+        if (w.truncated || widestWord(p, d.label) > colW(i)) anyTrunc = true;
         return w.lines;
       });
       if (!anyTrunc || labelSize <= minLabelSize) break;

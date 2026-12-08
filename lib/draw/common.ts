@@ -94,6 +94,10 @@ export const wrapText = (p: any, text: string, maxW: number, maxLines = Infinity
   return { lines, truncated: false };
 };
 
+/** Width of the longest single word, so callers can shrink type before breaking a word. */
+export const widestWord = (p: any, text: string) =>
+  String(text ?? '').split(/\s+/).filter(Boolean).reduce((m, w) => Math.max(m, p.textWidth(w)), 0);
+
 export const maxWidth = (p: any, lines: string[]) => lines.reduce((m, l) => Math.max(m, p.textWidth(l)), 0);
 
 export const short = (t: string, n = 28) => {
