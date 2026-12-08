@@ -8,13 +8,12 @@ import { chartInfo } from '../lib/chartTypes';
 interface StartScreenProps {
   lastSaved?: { settings: ChartSettings; savedAt: string } | null;
   onPick: (type: ChartType) => void;
-  onStartWithData: () => void;
   onOpen: (s: ChartSettings, notes: string[]) => void;
   onContinue: () => void;
 }
 
 /** First step for every chart: pick what to show, start from data, or open a saved chart. */
-export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onStartWithData, onOpen, onContinue }) => {
+export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onOpen, onContinue }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
 
@@ -40,13 +39,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onS
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
       </header>
 
-      <main className="w-full max-w-[1160px] self-center flex flex-col gap-6 px-6 pt-9 pb-8">
+      <main className="w-full max-w-[1240px] self-center flex flex-col gap-6 px-6 pt-9 pb-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2">
-            <h1 className="text-[24px] font-mono font-normal">What do you want to show?</h1>
-            <p className="font-mono text-[13px] text-[#a1a1aa]">Choose a chart, or start with your data and we’ll suggest one.</p>
+            <h1 className="text-[24px] font-mono font-normal">What is the core use case for your data?</h1>
+            <p className="font-mono text-[13px] text-[#a1a1aa]">Start by choosing a chart. The next step shows exactly what data it needs.</p>
           </div>
-          <Button variant="primary" className="h-11" onClick={onStartWithData}>Start with my data</Button>
         </div>
 
         {error && (

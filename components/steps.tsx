@@ -215,6 +215,12 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
         </button>
       )}
 
+      {!isDonut && info.max && rows.length > 0 && (
+        <p className={`font-mono text-[11px] ${rows.length > info.max.count ? 'text-amber-300' : 'text-[#a1a1aa]'}`}>
+          {rows.length} of {info.max.count} recommended {info.max.noun === 'category' ? 'categories' : `${info.max.noun}s`}
+        </p>
+      )}
+
       {s.chartType === 'stacked' && rows.length > 0 && (
         <p className={`font-mono text-[12px] ${total > 100.0001 ? 'text-red-300' : total < 99.9999 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
           Total: {formatPlain(total)}% of 100%

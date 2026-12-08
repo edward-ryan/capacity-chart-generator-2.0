@@ -12,8 +12,8 @@ import { assessCurrent, toPercentages } from './lib/chartFit';
 import { chartInfo } from './lib/chartTypes';
 
 const STEPS: { id: StepId; label: string }[] = [
-  { id: 'data', label: 'Data' },
   { id: 'chart', label: 'Chart' },
+  { id: 'data', label: 'Data' },
   { id: 'text', label: 'Text' },
   { id: 'style', label: 'Style' },
   { id: 'export', label: 'Export' },
@@ -172,7 +172,6 @@ const App: React.FC = () => {
       <StartScreen
         lastSaved={lastSaved}
         onPick={type => startNew(type, true)}
-        onStartWithData={() => startNew('bar', false)}
         onOpen={(settings, notes) => { history.reset(settings); setOpenNotes(notes); setStep('data'); setScreen('editor'); }}
         onContinue={() => { if (lastSaved) { history.reset(lastSaved.settings); setStep('data'); setScreen('editor'); } }}
       />
