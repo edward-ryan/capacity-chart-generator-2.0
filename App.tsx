@@ -8,6 +8,8 @@ import { useHistory } from './lib/useHistory';
 import { CANVAS_PRESETS, CUSTOM_MAX, CUSTOM_MIN, DEFAULT_SETTINGS, getCanvasDimensions, settingsForNewChart, switchChartType } from './lib/chartTypes';
 import { runChecks, summarize } from './lib/checks';
 import { parseSettingsFile, serializeSettings } from './lib/settingsFile';
+import { assessCurrent, toPercentages } from './lib/chartFit';
+import { chartInfo } from './lib/chartTypes';
 
 const STEPS: { id: StepId; label: string }[] = [
   { id: 'data', label: 'Data' },
@@ -121,6 +123,7 @@ const App: React.FC = () => {
     return () => clearTimeout(t);
   }, [s, screen]);
   const sum = summarize(issues);
+  const fit = assessCurrent(s);
 
   // Keyboard undo / redo (outside text fields, which have their own).
   const { undo, redo } = history;
@@ -146,6 +149,10 @@ const App: React.FC = () => {
     setStep('data');
     setScreen('editor');
   };
+
+  const switchTo = (t: ChartType) => history.update(switchChartType(s, t));
+  // Never silent: only runs when someone presses “Convert to % of total”, and can be undone.
+  const convertCurrent = () => history.update({ data: toPercentages(s.data) });
 
   const download = (format: 'png' | 'svg' | 'zip' | 'json') => {
     window.dispatchEvent(new CustomEvent('download-chart', { detail: { format } }));
@@ -211,11 +218,11 @@ const App: React.FC = () => {
                 <button type="button" className="underline text-[10px] uppercase tracking-wider opacity-70" onClick={() => setOpenNotes([])}>Dismiss</button>
               </div>
             )}
-            {step === 'data' && <DataStep s={s} update={history.update} issues={issues} />}
-            {step === 'chart' && <ChartStep s={s} update={history.update} issues={issues} onPick={t => history.update(switchChartType(s, t))} />}
+            {step === 'data' && <DataStep s={s} update={history.update} issues={issues} onSwitch={switchTo} onConvert={convertCurrent} />}
+            {step === 'chart' && <ChartStep s={s} update={history.update} issues={issues} onPick={switchTo} onSwitch={switchTo} onConvert={convertCurrent} onConvertTo={t => history.update({ chartType: t, data: toPercentages(s.data) })} />}
             {step === 'text' && <TextStep s={s} update={history.update} issues={issues} />}
             {step === 'style' && <StyleStep s={s} update={history.update} issues={issues} />}
-            {step === 'export' && <ExportStep s={s} update={history.update} issues={issues} onGo={setStep} onDownload={download} />}
+            {step === 'export' && <ExportStep s={s} update={history.update} issues={issues} onGo={setStep} onDownload={download} blocked={fit.level === 'blocked'} />}
           </div>
           <div className="p-4 border-t border-[#2e2e33] flex gap-2">
             {stepIndex > 0 && <Button onClick={() => setStep(STEPS[stepIndex - 1].id)}>Back</Button>}
@@ -232,6 +239,16 @@ const App: React.FC = () => {
           <PreviewBoundary onUndo={undo} resetKey={JSON.stringify(s)}>
             <ChartPreview settings={s} />
           </PreviewBoundary>
+          {fit.level === 'blocked' && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0f0f12]/80 backdrop-blur-[2px] p-8">
+              <div role="alert" className="max-w-sm text-center font-mono space-y-3">
+                <Icon name="block" className="!text-[28px] text-red-300" />
+                <p className="text-[13px] text-[#e4e4e7]">This data doesn’t fit a {chartInfo(s.chartType).name.toLowerCase()}.</p>
+                <p className="text-[12px] text-[#a1a1aa]">{fit.reason}</p>
+                <Button onClick={() => setStep('chart')}>Choose another chart</Button>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 

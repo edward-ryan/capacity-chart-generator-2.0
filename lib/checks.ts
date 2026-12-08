@@ -4,6 +4,8 @@ import { cleanNumber, formatPlain } from './format';
 import { drawChart } from './draw';
 import { createMockP5, TextRecord } from './draw/mockP5';
 import { short } from './draw/common';
+import { assessCurrent } from './chartFit';
+import { chartInfo } from './chartTypes';
 
 type Pt = [number, number];
 
@@ -71,7 +73,17 @@ const dataChecks = (s: ChartSettings): CheckIssue[] => {
  * adjustments made while drawing are listed too.
  */
 export const runChecks = (s: ChartSettings): CheckIssue[] => {
-  const issues = dataChecks(s);
+  let issues = dataChecks(s);
+  const fit = assessCurrent(s);
+  if (fit.level === 'blocked') {
+    // One clear message replaces the overlapping data errors.
+    issues = issues.filter(i => !['over-100', 'donut-range', 'donut-rows', 'negative'].includes(i.id));
+    issues.unshift({
+      id: 'fit', severity: 'error', step: 'chart',
+      message: `This data doesn’t fit a ${chartInfo(s.chartType).name.toLowerCase()}. ${fit.reason}`,
+      fix: fit.canConvert ? 'Convert the values to % of total, or switch chart type.' : 'Switch chart type, or change the data.',
+    });
+  }
   const { width: W, height: H } = getCanvasDimensions(s);
   const p = createMockP5(W, H);
   const notes = new Map<string, CheckIssue>();

@@ -23,6 +23,7 @@ npm run dev
 | `lib/chartTypes.ts` | Chart type list, defaults, canvas presets, chart suggestion |
 | `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts` draw each chart |
 | `lib/draw/mockP5.ts` | Renders the same drawing code to SVG and records where text lands |
+| `lib/chartFit.ts` | Which chart types suit the data. Each type has a rule that returns suggested, works, caution (allowed, with a note) or blocked (would mislead) |
 | `lib/checks.ts` | Layout and data checks (text off the canvas, overlapping text, text on bars, totals) |
 | `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
 | `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
@@ -33,6 +34,7 @@ npm run dev
 2. Write `lib/draw/<type>.ts`. Start with `const meta = drawMeta(ctx)` and draw between `meta.top` and `meta.bottom`. Size everything with `ctx.k`, wrap text with `wrapText`, and call `ctx.note()` when you shorten or resize something.
 3. Add it to `drawChart` in `lib/draw/index.ts`.
 4. Set `available: true` for it in `CHART_TYPES` and add sample data in `lib/chartTypes.ts`.
+5. Check its fit rule in `RULES` in `lib/chartFit.ts`. Block only what would mislead; use caution for judgement calls.
 
 The layout check and SVG export pick up new chart types automatically, because they run the same drawing code.
 

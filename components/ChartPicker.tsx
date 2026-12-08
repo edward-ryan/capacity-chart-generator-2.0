@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChartTypeId } from '../types';
 import { CHART_GROUPS, CHART_TYPES } from '../lib/chartTypes';
+import { Fit } from '../lib/chartFit';
 
 const L = '#BFB9DA', D = '#e4e4e7';
 
@@ -18,13 +19,16 @@ export const ChartThumb = ({ id }: { id: ChartTypeId }) => {
 
 interface ChartPickerProps {
   selected?: ChartTypeId;
-  suggested?: ChartTypeId;
+  /** How well each type suits the current data. Without it, every ready type can be picked. */
+  fits?: Record<ChartTypeId, Fit>;
   onPick: (id: ChartTypeId) => void;
+  /** Offered on a part-of-whole type when the values could be converted to percentages. */
+  onConvert?: (id: ChartTypeId) => void;
   compact?: boolean;
 }
 
 /** Chart types grouped by what they show. Types still being built are visible but can't be picked yet. */
-export const ChartPicker: React.FC<ChartPickerProps> = ({ selected, suggested, onPick, compact }) => (
+export const ChartPicker: React.FC<ChartPickerProps> = ({ selected, fits, onPick, onConvert, compact }) => (
   <div className={compact ? 'space-y-5' : 'space-y-4'}>
     {CHART_GROUPS.map(g => (
       <section key={g.id} className={compact ? 'space-y-2' : 'grid grid-cols-[150px_repeat(3,minmax(0,1fr))] gap-3.5 items-stretch'}>
@@ -32,27 +36,40 @@ export const ChartPicker: React.FC<ChartPickerProps> = ({ selected, suggested, o
         <div className={compact ? 'grid grid-cols-2 gap-2' : 'contents'}>
           {CHART_TYPES.filter(c => c.group === g.id).map(c => {
             const isSel = selected === c.id;
-            const isSug = suggested === c.id;
+            const fit = fits?.[c.id];
+            const blocked = fit?.level === 'blocked';
+            const disabled = !c.available || blocked;
+            const note = !c.available ? 'Coming soon' : fit?.reason;
             return (
-              <button
-                key={c.id}
-                type="button"
-                disabled={!c.available}
-                aria-pressed={isSel}
-                onClick={() => onPick(c.id)}
-                className={`text-left rounded-lg border p-3.5 flex flex-col gap-2.5 font-mono transition-colors
-                  ${isSel ? 'border-[#BFB9DA] bg-[#BFB9DA]/[0.14]' : 'border-[#2e2e33] bg-[#202023] hover:border-[#71717a]'}
-                  ${!c.available ? 'opacity-50 cursor-not-allowed hover:border-[#2e2e33]' : ''}`}
-              >
-                {!compact && <ChartThumb id={c.id} />}
-                <span className={`text-[13px] ${isSel ? 'text-[#BFB9DA]' : 'text-[#e4e4e7]'}`}>
-                  {c.name}
-                  {isSug && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-[#E9FF70]">Suggested</span>}
-                </span>
-                {(!compact || !c.available) && (
-                  <span className="text-[11px] leading-snug text-[#a1a1aa]">{c.available ? c.use : 'Coming soon'}</span>
+              <div key={c.id} className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={isSel}
+                  aria-describedby={note ? `fit-${c.id}` : undefined}
+                  onClick={() => onPick(c.id)}
+                  className={`h-full text-left rounded-lg border p-3.5 flex flex-col gap-2.5 font-mono transition-colors
+                    ${isSel ? (blocked ? 'border-red-700/70 bg-red-900/15' : 'border-[#BFB9DA] bg-[#BFB9DA]/[0.14]') : 'border-[#2e2e33] bg-[#202023] hover:border-[#71717a]'}
+                    ${disabled && !isSel ? 'opacity-50 cursor-not-allowed hover:border-[#2e2e33]' : ''}`}
+                >
+                  {!compact && <ChartThumb id={c.id} />}
+                  <span className={`text-[13px] ${isSel && !blocked ? 'text-[#BFB9DA]' : 'text-[#e4e4e7]'}`}>
+                    {c.name}
+                    {c.available && fit?.level === 'suggested' && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-[#E9FF70]">Suggested</span>}
+                    {c.available && blocked && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-red-300">Doesn’t fit</span>}
+                  </span>
+                  {!compact && c.available && !note && <span className="text-[11px] leading-snug text-[#a1a1aa]">{c.use}</span>}
+                  {note && (
+                    <span id={`fit-${c.id}`} className={`text-[11px] leading-snug ${!c.available ? 'text-[#a1a1aa]' : blocked ? 'text-red-300/90' : 'text-amber-300/90'}`}>{note}</span>
+                  )}
+                </button>
+                {c.available && fit?.canConvert && onConvert && !isSel && (
+                  <button type="button" onClick={() => onConvert(c.id)}
+                    className="text-left font-mono text-[10px] uppercase tracking-wider text-[#BFB9DA] underline underline-offset-2 hover:text-white px-1">
+                    Convert to % of total and use
+                  </button>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>

@@ -6,6 +6,7 @@ import { chartInfo, suggestChart } from '../lib/chartTypes';
 import { describeImport, parseTable } from '../lib/csv';
 import { cleanNumber, formatPlain, parseLooseNumber } from '../lib/format';
 import { summarize } from '../lib/checks';
+import { assessAll, assessCurrent, bestAlternative, isSampleData } from '../lib/chartFit';
 
 type Update = (patch: Partial<ChartSettings>, groupKey?: string) => void;
 
@@ -42,6 +43,30 @@ const IssueList = ({ issues, onGo }: { issues: CheckIssue[]; onGo?: (step: StepI
   );
 };
 
+export interface FitActions {
+  onSwitch: (t: ChartType) => void;
+  onConvert: () => void;
+}
+
+/** Shown when the data no longer suits the chosen chart, with a way out. */
+const FitBanner: React.FC<{ s: ChartSettings } & FitActions> = ({ s, onSwitch, onConvert }) => {
+  const fit = assessCurrent(s);
+  if (fit.level !== 'blocked') return null;
+  const alt = bestAlternative(s);
+  return (
+    <div role="alert" className="rounded border border-red-900/60 bg-red-900/20 p-3 font-mono text-[11px] leading-snug text-red-200 space-y-2.5">
+      <p className="flex items-start gap-2">
+        <Icon name="block" className="!text-[16px] shrink-0" />
+        <span>This data doesn’t fit a {chartInfo(s.chartType).name.toLowerCase()}. {fit.reason}</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {fit.canConvert && <Button onClick={onConvert}>Convert to % of total</Button>}
+        {alt && <Button onClick={() => onSwitch(alt)}>Switch to {chartInfo(alt).name.toLowerCase()}</Button>}
+      </div>
+    </div>
+  );
+};
+
 /** Number field that lets people type freely ("-", "1.") and only commits real numbers. */
 const ValueInput = ({ value, onChange, suffix, label, invalid }: { value: number; onChange: (v: number) => void; suffix?: string; label: string; invalid?: boolean }) => {
   const [draft, setDraft] = useState(String(value));
@@ -71,7 +96,7 @@ const ValueInput = ({ value, onChange, suffix, label, invalid }: { value: number
 };
 
 // ── 1 Data ─────────────────────────────────────────────────────────────────
-export const DataStep: React.FC<StepProps> = ({ s, update, issues }) => {
+export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, onSwitch, onConvert }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
@@ -142,6 +167,7 @@ export const DataStep: React.FC<StepProps> = ({ s, update, issues }) => {
         </div>
       )}
 
+      <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
       <IssueList issues={stepIssues} />
 
       <div className="space-y-2" role="table" aria-label="Chart data">
@@ -206,21 +232,27 @@ export const DataStep: React.FC<StepProps> = ({ s, update, issues }) => {
 };
 
 // ── 2 Chart ────────────────────────────────────────────────────────────────
-export const ChartStep: React.FC<StepProps & { onPick: (t: ChartType) => void }> = ({ s, onPick }) => {
-  const suggestion = suggestChart(s.data);
+export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartType) => void; onConvertTo: (t: ChartType) => void }> = ({ s, onPick, onSwitch, onConvert, onConvertTo }) => {
+  const sample = isSampleData(s);
+  const suggestion = sample ? null : suggestChart(s.data);
+  const fits = assessAll(s);
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
         <h2 className="text-[16px] font-mono font-normal">What should this chart show?</h2>
         <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
-          {suggestion ? suggestion.reason : 'Add data first and a chart will be suggested.'} Your data is kept when you switch.
+          {sample ? 'You’re using sample data, so any chart works. Charts that don’t suit your own data will be marked once you add it.'
+            : suggestion ? suggestion.reason
+            : 'Add data first and a chart will be suggested.'}{' '}Your data is kept when you switch.
         </p>
       </div>
+      <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
       <ChartPicker
         compact
         selected={s.chartType as ChartTypeId}
-        suggested={suggestion?.id}
-        onPick={id => { const c = chartInfo(id); if (c.available) onPick(id as ChartType); }}
+        fits={fits}
+        onPick={id => { if (chartInfo(id).available && fits[id].level !== 'blocked') onPick(id as ChartType); }}
+        onConvert={id => { if (chartInfo(id).available) onConvertTo(id as ChartType); }}
       />
     </div>
   );
@@ -339,7 +371,7 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
 };
 
 // ── 5 Export ───────────────────────────────────────────────────────────────
-export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; onDownload: (f: 'png' | 'svg' | 'zip' | 'json') => void }> = ({ issues, onGo, onDownload }) => {
+export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; onDownload: (f: 'png' | 'svg' | 'zip' | 'json') => void; blocked?: boolean }> = ({ issues, onGo, onDownload, blocked }) => {
   const sum = summarize(issues);
   const errors = issues.filter(i => i.severity === 'error');
   const warnings = issues.filter(i => i.severity === 'warning');
@@ -362,11 +394,14 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
       )}
 
       <Section title="Download">
+        {blocked && (
+          <p className="font-mono text-[11px] text-red-300">Images can’t be downloaded while the data doesn’t fit the chart type, because the chart would be misleading. You can still save the chart file.</p>
+        )}
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => onDownload('png')}><Icon name="image" className="!text-[16px]" />PNG</Button>
-          <Button onClick={() => onDownload('svg')}><Icon name="draw" className="!text-[16px]" />SVG</Button>
-          <Button variant="primary" className="col-span-2 h-11" onClick={() => onDownload('zip')}>
-            <Icon name="folder_zip" className="!text-[16px]" />{sum.errors ? 'Download all anyway' : 'Download all (ZIP)'}
+          <Button disabled={blocked} onClick={() => onDownload('png')}><Icon name="image" className="!text-[16px]" />PNG</Button>
+          <Button disabled={blocked} onClick={() => onDownload('svg')}><Icon name="draw" className="!text-[16px]" />SVG</Button>
+          <Button variant="primary" disabled={blocked} className="col-span-2 h-11" onClick={() => onDownload('zip')}>
+            <Icon name="folder_zip" className="!text-[16px]" />{sum.errors && !blocked ? 'Download all anyway' : 'Download all (ZIP)'}
           </Button>
           <Button className="col-span-2" onClick={() => onDownload('json')}><Icon name="save" className="!text-[16px]" />Save chart file to edit later</Button>
         </div>
