@@ -3,31 +3,41 @@ import { ChartDataRow, ChartSettings, ChartType, ChartTypeId } from '../types';
 export interface ChartTypeInfo {
   id: ChartTypeId;
   name: string;
-  group: 'time' | 'compare' | 'whole';
+  group: 'whole' | 'compare' | 'time';
+  /** When to use it, from the data viz guidelines. */
   use: string;
+  /** The guidelines' example, shown on the picker. */
+  example: string;
+  /** Guideline note shown on the picker, such as the number of dimensions. */
+  tag?: string;
+  /** Recommended maximum from the guidelines, used for cautions. */
+  max?: { count: number; noun: string };
   /** False while the team is still building this type. */
   available: boolean;
   /** Values must be percentages that add up to 100 (or one value out of 100). */
   percentOnly?: boolean;
 }
 
-export const CHART_GROUPS: { id: ChartTypeInfo['group']; label: string }[] = [
-  { id: 'time', label: 'Change over time' },
-  { id: 'compare', label: 'Compare' },
-  { id: 'whole', label: 'Part of a whole' },
+/** The three core data use cases, in the order the guidelines ask about them. */
+export const CHART_GROUPS: { id: ChartTypeInfo['group']; label: string; description: string }[] = [
+  { id: 'whole', label: 'Parts of a whole', description: 'Percents or proportions of categories within a larger total. Often used for demographics and breakdowns.' },
+  { id: 'compare', label: 'Comparison', description: 'Differences in value between categories. Often used for benchmarking and spotting trends.' },
+  { id: 'time', label: 'Time series', description: 'A metric over time, such as fiscal quarters, months or video duration.' },
 ];
 
 /**
- * Picker registry. To add a new chart type: add it to ChartType in types.ts,
- * add a draw function in lib/draw, and set available: true here.
+ * Picker registry, matching the Capacity data viz guidelines (Feb 2026).
+ * To add a new chart type: add it to ChartType in types.ts, add a draw
+ * function in lib/draw, and set available: true here.
  */
 export const CHART_TYPES: ChartTypeInfo[] = [
-  { id: 'time', name: 'Time chart', group: 'time', use: 'Show trends across dates.', available: false },
-  { id: 'bar', name: 'Varied width bar', group: 'compare', use: 'Compare categories and emphasize one.', available: true },
-  { id: 'multibar', name: 'Multi-bar', group: 'compare', use: 'Compare two or more series side by side.', available: false },
-  { id: 'stacked', name: 'Horizontal bar', group: 'whole', use: 'Show several shares of 100%.', available: true, percentOnly: true },
-  { id: 'donut', name: 'Donut', group: 'whole', use: 'Highlight one percentage.', available: true, percentOnly: true },
-  { id: 'multidonut', name: 'Multi-slice donut', group: 'whole', use: 'Show a few shares of one total.', available: false },
+  { id: 'donut', name: 'Donut', group: 'whole', tag: 'A single percentage', use: 'Highlight one key percentage out of 100%.', example: 'A single highlight number, like adoption rate.', max: { count: 1, noun: 'value' }, available: true, percentOnly: true },
+  { id: 'stacked', name: 'Horizontal stacked bar', group: 'whole', tag: 'Percentages adding up to 100%', use: 'Show the share of each category in one bar.', example: 'Single-select survey results that add up to 100%, like attitudes towards AI.', max: { count: 10, noun: 'category' }, available: true, percentOnly: true },
+  { id: 'bar', name: 'Varied width bar', group: 'compare', tag: '1 dimension', use: 'Compare categories and emphasize one.', example: 'Engagement rates for different social media formats.', max: { count: 10, noun: 'bar' }, available: true },
+  { id: 'bullet', name: 'Bullet chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: false },
+  { id: 'bubble', name: 'Bubble matrix', group: 'compare', tag: '3+ dimensions', use: 'Compare categories across many dimensions at once.', example: 'Most common sources of event awareness, by age group.', max: { count: 10, noun: 'row' }, available: false },
+  { id: 'grouped', name: 'Grouped bar', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare a few values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: false },
+  { id: 'line', name: 'Line chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 6, noun: 'line' }, available: false },
 ];
 
 export const chartInfo = (id: ChartTypeId) => CHART_TYPES.find(c => c.id === id)!;
@@ -137,7 +147,7 @@ export const suggestChart = (data: ChartDataRow[]): { id: ChartTypeId; fallback:
   const looksLikeDates = data.length >= 3 && data.filter(r =>
     /\b(19|20)\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bq[1-4]\b|^\d{1,2}[/-]\d{1,2}/i.test(r.label)).length >= data.length * 0.7;
   if (looksLikeDates) {
-    return { id: 'time', fallback: 'bar', reason: 'Your labels look like dates, so a time chart is suggested. Until it’s ready, a varied width bar works.' };
+    return { id: 'line', fallback: 'bar', reason: 'Your labels look like dates, so a line chart is suggested. Until it’s ready, a varied width bar works.' };
   }
   if (data.length === 1 && data[0].value >= 0 && data[0].value <= 100) {
     return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut is suggested.' };

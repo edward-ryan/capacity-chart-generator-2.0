@@ -9,9 +9,9 @@ export type CanvasType = 'square' | 'vertical' | 'wide' | 'custom';
 export type ChartType = 'bar' | 'donut' | 'stacked';
 
 /** Every chart type shown in the picker, including ones still being built. */
-export type ChartTypeId = ChartType | 'time' | 'multibar' | 'multidonut';
+export type ChartTypeId = ChartType | 'line' | 'bullet' | 'grouped' | 'bubble';
 
-export type StepId = 'data' | 'chart' | 'text' | 'style' | 'export';
+export type StepId = 'chart' | 'data' | 'text' | 'style' | 'export';
 
 export interface ChartSettings {
   chartType: ChartType;

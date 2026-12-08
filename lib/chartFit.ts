@@ -1,5 +1,5 @@
 import { ChartDataRow, ChartSettings, ChartType, ChartTypeId } from '../types';
-import { SAMPLE_DATA, chartInfo, suggestChart } from './chartTypes';
+import { CHART_TYPES, SAMPLE_DATA, chartInfo, suggestChart } from './chartTypes';
 import { cleanNumber, formatPlain } from './format';
 
 /**
@@ -22,12 +22,22 @@ const total = (data: ChartDataRow[]) => cleanNumber(data.reduce((a, r) => a + r.
 const hasNegative = (data: ChartDataRow[]) => data.some(r => r.value < 0);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-/** The rule for each chart type. Returns null when nothing is wrong. */
+const overMax = (id: ChartTypeId, n: number): Fit | null => {
+  const max = chartInfo(id).max;
+  if (!max || n <= max.count) return null;
+  const nouns = max.noun === 'category' ? 'categories' : `${max.noun}s`;
+  return { level: 'caution', reason: `The guidelines recommend at most ${max.count} ${nouns}; you have ${n}. Consider splitting the chart or grouping small values.` };
+};
+
+/**
+ * The rule for each chart type. Returns null when nothing is wrong.
+ * Rules for types still being built are placeholders until their data
+ * format (series, matrix) exists.
+ */
 const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
   bar: data => {
     if (hasNegative(data)) return { level: 'blocked', reason: 'Some values are negative, and bars can’t show negative values yet.' };
-    if (data.length > 16) return { level: 'caution', reason: `${plural(data.length, 'bar')} is a lot. Labels will get small.` };
-    return null;
+    return overMax('bar', data.length);
   },
   stacked: data => {
     if (hasNegative(data)) return { level: 'blocked', reason: 'Shares of a whole can’t be negative.' };
@@ -36,29 +46,21 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
       return { level: 'blocked', canConvert: t > 0, reason: `Values add up to ${formatPlain(t)}, so they can’t be shares of 100%.` };
     }
     if (data.length === 1) return { level: 'caution', reason: 'With one value, a donut shows it more clearly.' };
-    if (data.length > 10) return { level: 'caution', reason: `${plural(data.length, 'segment')} is hard to read in one bar. Group small shares into “Other”.` };
+    const many = overMax('stacked', data.length);
+    if (many) return { ...many, reason: `The guidelines recommend at most 10 categories; you have ${data.length}. Group the smallest into “Other”.` };
     if (t < 99.9999) return { level: 'caution', reason: `Values add up to ${formatPlain(t)}%, so part of the bar will be empty.` };
     return null;
   },
   donut: data => {
-    if (data.length > 1) return { level: 'blocked', reason: `A donut shows one value, and you have ${data.length}.` };
+    if (data.length > 1) return { level: 'blocked', reason: `A donut shows one value, and you have ${data.length}. Use a horizontal stacked bar for several shares.` };
     const v = data[0]?.value ?? 0;
     if (v < 0 || v > 100) return { level: 'blocked', reason: `A donut shows a value out of 100%, and this one is ${formatPlain(v)}.` };
     return null;
   },
-  multidonut: data => {
-    if (hasNegative(data)) return { level: 'blocked', reason: 'Shares of a whole can’t be negative.' };
-    if (data.length < 2) return { level: 'blocked', reason: 'Needs at least two values.' };
-    if (data.length > 6) return { level: 'caution', reason: `${plural(data.length, 'slice')} is hard to read. Group small shares into “Other”.` };
-    return null;
-  },
-  time: data => {
-    const datey = data.filter(r => /\b(19|20)\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bq[1-4]\b|^\d{1,2}[/-]\d{1,2}/i.test(r.label)).length;
-    if (data.length < 3) return { level: 'caution', reason: 'A time chart needs at least three points to show a trend.' };
-    if (datey < data.length * 0.7) return { level: 'caution', reason: 'Your labels don’t look like dates.' };
-    return null;
-  },
-  multibar: () => ({ level: 'caution', reason: 'Needs two or more series. Your data has one.' }),
+  line: data => (data.length < 3 ? { level: 'caution', reason: 'A line chart needs at least three points to show a trend.' } : null),
+  bullet: () => null,
+  grouped: () => null,
+  bubble: () => null,
 };
 
 export const isSampleData = (s: ChartSettings) => {
@@ -69,7 +71,7 @@ export const isSampleData = (s: ChartSettings) => {
 /** Fit for every chart type, for the current data. Sample data fits everything, since it's swapped on switch. */
 export const assessAll = (s: ChartSettings): Record<ChartTypeId, Fit> => {
   const out = {} as Record<ChartTypeId, Fit>;
-  const ids: ChartTypeId[] = ['time', 'bar', 'multibar', 'stacked', 'donut', 'multidonut'];
+  const ids = CHART_TYPES.map(c => c.id);
   if (!s.data.length || isSampleData(s)) {
     ids.forEach(id => { out[id] = { level: 'works' }; });
     return out;
