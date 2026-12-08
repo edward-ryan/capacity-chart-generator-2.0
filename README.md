@@ -1,20 +1,41 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Capacity Chart Generator 2.0
 
-# Run and deploy your AI Studio app
+Guided chart tool for Capacity (Option C, “Guided steps”). The original 1.0 tool lives in `edward-ryan/capacity-chart-generator` and is untouched.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/2589dd9d-03f0-47a5-afc9-87e582877047
+```
+npm install
+npm run dev
+```
 
-## Run Locally
+`npm run build` writes the site to `dist/` (Netlify runs this).
 
-**Prerequisites:**  Node.js
+## How it’s organized
 
+| Where | What |
+| --- | --- |
+| `App.tsx` | Step bar (Data, Chart, Text, Style, Export), undo / redo, autosave, canvas sizes, live layout status |
+| `components/StartScreen.tsx` | First screen: pick a chart, start with data, or open a saved chart |
+| `components/ChartPicker.tsx` | Chart types grouped by purpose. Types still being built show as “Coming soon” |
+| `components/steps.tsx` | The five step panels |
+| `components/ChartPreview.tsx` | p5 canvas preview and PNG / SVG / ZIP / chart file downloads |
+| `lib/chartTypes.ts` | Chart type list, defaults, canvas presets, chart suggestion |
+| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts` draw each chart |
+| `lib/draw/mockP5.ts` | Renders the same drawing code to SVG and records where text lands |
+| `lib/checks.ts` | Layout and data checks (text off the canvas, overlapping text, text on bars, totals) |
+| `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
+| `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Adding a chart type
+
+1. Add the id to `ChartType` in `types.ts`.
+2. Write `lib/draw/<type>.ts`. Start with `const meta = drawMeta(ctx)` and draw between `meta.top` and `meta.bottom`. Size everything with `ctx.k`, wrap text with `wrapText`, and call `ctx.note()` when you shorten or resize something.
+3. Add it to `drawChart` in `lib/draw/index.ts`.
+4. Set `available: true` for it in `CHART_TYPES` and add sample data in `lib/chartTypes.ts`.
+
+The layout check and SVG export pick up new chart types automatically, because they run the same drawing code.
+
+## Testing
+
+Opening the site with `?test` in the URL exposes `window.__chartgen.load(settings)` and `window.__chartgen.check(settings)` for the stress-test suite.

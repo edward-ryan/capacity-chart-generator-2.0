@@ -1,253 +1,272 @@
-import React, { useState } from 'react';
-import { Sidebar } from './components/Sidebar';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChartSettings, ChartType, CheckIssue, StepId } from './types';
 import { ChartPreview } from './components/ChartPreview';
-import { ChartSettings, CanvasType, ChartType } from './types';
+import { StartScreen } from './components/StartScreen';
+import { ChartStep, DataStep, ExportStep, StyleStep, TextStep } from './components/steps';
+import { Button, Icon } from './components/ui';
+import { useHistory } from './lib/useHistory';
+import { CANVAS_PRESETS, CUSTOM_MAX, CUSTOM_MIN, DEFAULT_SETTINGS, getCanvasDimensions, settingsForNewChart, switchChartType } from './lib/chartTypes';
+import { runChecks, summarize } from './lib/checks';
+import { parseSettingsFile, serializeSettings } from './lib/settingsFile';
 
-export const EyeIcon = ({ active, onClick }: { active: boolean; onClick: () => void }) => (
-  <button
-    onClick={onClick}
-    className={`w-7 h-7 flex items-center justify-center transition-all rounded hover:bg-zinc-700 ${active ? 'text-[#e4e4e7]' : 'text-zinc-600'}`}
-    title={active ? "Hide" : "Show"}
-  >
-    <span className="material-symbols-outlined !text-[18px] select-none">
-      {active ? 'visibility' : 'visibility_off'}
-    </span>
-  </button>
-);
+const STEPS: { id: StepId; label: string }[] = [
+  { id: 'data', label: 'Data' },
+  { id: 'chart', label: 'Chart' },
+  { id: 'text', label: 'Text' },
+  { id: 'style', label: 'Style' },
+  { id: 'export', label: 'Export' },
+];
 
-const BAR_DEFAULTS: Partial<ChartSettings> = {
-  chartType: 'bar',
-  showTitle: true,
-  showCaption: true,
-  showSource: true,
-  data: [
-    { label: 'Value 1', value: 45 },
-    { label: 'Value 2', value: 72 },
-    { label: 'Value 3', value: 60 },
-    { label: 'Value 4', value: 95 },
-  ],
-  highlightedIndex: 3,
-  useHighlightColor: false,
+const AUTOSAVE_KEY = 'chartgen2.autosave';
+
+const readAutosave = (): { settings: ChartSettings; savedAt: string } | null => {
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return null;
+    const r = parseSettingsFile(raw);
+    const savedAt = JSON.parse(raw).savedAt || new Date().toISOString();
+    return r.settings ? { settings: r.settings, savedAt } : null;
+  } catch { return null; }
 };
 
-const DONUT_DEFAULTS: Partial<ChartSettings> = {
-  chartType: 'donut',
-  showTitle: false,
-  showCaption: false,
-  showSource: false,
-  data: [
-    { label: 'Segment A', value: 75 },
-  ],
-  highlightedIndex: 0,
-  useHighlightColor: false,
-  innerRadius: 300,
-  outerRadius: 500,
-};
+/** Keeps a drawing error from blanking the whole app. */
+class PreviewBoundary extends React.Component<{ onUndo: () => void; resetKey: string; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.error('Preview error:', e); }
+  componentDidUpdate(prev: { resetKey: string }) { if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false }); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 font-mono text-[12px] text-[#e4e4e7]">
+        <p>The chart couldn’t be drawn with these settings. Your data is safe.</p>
+        <Button onClick={this.props.onUndo}>Undo last change</Button>
+      </div>
+    );
+  }
+}
 
-const STACKED_DEFAULTS: Partial<ChartSettings> = {
-  chartType: 'stacked',
-  showTitle: true,
-  showCaption: false,
-  showSource: true,
-  data: [
-    { label: 'Curious', value: 35 },
-    { label: 'Optimistic', value: 20 },
-    { label: 'Skeptical', value: 7 },
-    { label: 'Concerned', value: 14 },
-    { label: 'Excited', value: 12 },
-    { label: 'Overwhelmed', value: 8 },
-    { label: 'Uninterested', value: 4 },
-  ],
-  highlightedIndex: 3,
-  useHighlightColor: true,
+/** Width and height fields that apply on Enter or when you leave the field, so typing isn't fought. */
+const SizeInput = ({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) => {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const n = parseInt(draft, 10);
+    if (isNaN(n)) { setDraft(String(value)); return; }
+    const c = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, n));
+    setDraft(String(c));
+    onCommit(c);
+  };
+  return (
+    <label className="flex items-center gap-1.5">
+      <span className="font-mono text-[10px] text-[#a1a1aa] uppercase">{label}</span>
+      <input
+        type="text" inputMode="numeric" value={draft} aria-label={`Custom ${label === 'W' ? 'width' : 'height'} in pixels`}
+        onChange={e => setDraft(e.target.value.replace(/[^\d]/g, ''))}
+        onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+        className="w-16 bg-zinc-900 border border-[#2e2e33] rounded px-1.5 py-1 font-mono text-[11px] text-center text-[#e4e4e7] focus:outline-none focus:ring-1 focus:ring-[#BFB9DA]"
+      />
+    </label>
+  );
 };
 
 const App: React.FC = () => {
+  const [screen, setScreen] = useState<'start' | 'editor'>('start');
+  const [step, setStep] = useState<StepId>('data');
+  const [lastSaved, setLastSaved] = useState(readAutosave);
+  const [openNotes, setOpenNotes] = useState<string[]>([]);
   const [isDarkCanvas, setIsDarkCanvas] = useState(true);
-  const [settings, setSettings] = useState<ChartSettings>({
-    chartType: 'bar',
-    title: 'NEW BRAND REPORT',
-    showTitle: true,
-    caption: 'Strategic Overview and Market Performance',
-    showCaption: true,
-    source: 'Source: Capacity Brand Analytics 2024',
-    showSource: true,
-    data: [
-      { label: 'Value 1', value: 45 },
-      { label: 'Value 2', value: 72 },
-      { label: 'Value 3', value: 60 },
-      { label: 'Value 4', value: 95 },
-    ],
-    highlightedIndex: 3,
-    useHighlightColor: false,
-    showVisualizer: true,
-    yAxisDensity: 1,
-    yAxisLabelMode: 'startEnd',
-    yAxisTitle: 'REVENUE (M)',
-    showYAxisTitle: false,
-    showYAxisLabels: true,
-    xAxisLabel: 'FISCAL QUARTERS',
-    showXAxisLabel: false,
-    showAngledLabels: true,
-    showBarValues: true,
-    canvasType: 'square',
-    customWidth: 1920,
-    customHeight: 1080,
-    backgroundColor: '#FFFFFF',
-    contentColor: '#000000',
-    innerRadius: 300,
-    outerRadius: 500,
-  });
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const history = useHistory<ChartSettings>(DEFAULT_SETTINGS);
+  const s = history.state;
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const handleUpdateSettings = (newSettings: Partial<ChartSettings>) => {
-    setSettings(prev => ({ ...prev, ...newSettings }));
+  // Autosave so a refresh never loses work.
+  useEffect(() => {
+    if (screen !== 'editor') return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(AUTOSAVE_KEY, serializeSettings(s));
+        setSavedAt(new Date());
+      } catch { /* storage unavailable: work still lives in memory */ }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [s, screen]);
+
+  // Test hook for the stress-test suite. Only exists when the URL has ?test.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('test')) return;
+    (window as any).__chartgen = {
+      load: (raw: unknown) => {
+        const r = parseSettingsFile(JSON.stringify(raw));
+        if (r.settings) { history.reset(r.settings); setScreen('editor'); }
+        return r;
+      },
+      check: (raw: unknown) => {
+        const r = parseSettingsFile(JSON.stringify(raw));
+        return r.settings ? runChecks(r.settings) : [{ severity: 'error', message: r.error }];
+      },
+    };
+  }, [history.reset]);
+
+  // Live layout check.
+  const [issues, setIssues] = useState<CheckIssue[]>([]);
+  useEffect(() => {
+    if (screen !== 'editor') return;
+    const t = setTimeout(() => {
+      document.fonts.ready.then(() => {
+        try { setIssues(runChecks(s)); } catch (e) { console.error('Check error:', e); }
+      });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [s, screen]);
+  const sum = summarize(issues);
+
+  // Keyboard undo / redo (outside text fields, which have their own).
+  const { undo, redo } = history;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (screen !== 'editor') return;
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, undo, redo]);
+
+  useEffect(() => { panelRef.current?.scrollTo({ top: 0 }); }, [step]);
+
+  const startNew = (type: ChartType, withSample: boolean) => {
+    history.reset(settingsForNewChart(type, withSample));
+    setOpenNotes([]);
+    setStep('data');
+    setScreen('editor');
   };
 
-  const handleSwitchMode = (mode: ChartType) => {
-    if (mode === settings.chartType) return;
-    let defaults = BAR_DEFAULTS;
-    if (mode === 'donut') defaults = DONUT_DEFAULTS;
-    if (mode === 'stacked') defaults = STACKED_DEFAULTS;
-    setSettings(prev => ({ ...prev, ...defaults }));
+  const download = (format: 'png' | 'svg' | 'zip' | 'json') => {
+    window.dispatchEvent(new CustomEvent('download-chart', { detail: { format } }));
   };
 
-  const handleDownload = (format: 'png' | 'svg' | 'zip') => {
-    const event = new CustomEvent('download-chart', { detail: { format } });
-    window.dispatchEvent(event);
-  };
+  const stepIndex = STEPS.findIndex(x => x.id === step);
+  const { width: cw, height: ch } = getCanvasDimensions(s);
+
+  const stepIssueCount = useMemo(() => {
+    const m: Record<string, number> = {};
+    issues.filter(i => i.severity === 'error').forEach(i => { if (i.step) m[i.step] = (m[i.step] || 0) + 1; });
+    return m;
+  }, [issues]);
+
+  if (screen === 'start') {
+    return (
+      <StartScreen
+        lastSaved={lastSaved}
+        onPick={type => startNew(type, true)}
+        onStartWithData={() => startNew('bar', false)}
+        onOpen={(settings, notes) => { history.reset(settings); setOpenNotes(notes); setStep('data'); setScreen('editor'); }}
+        onContinue={() => { if (lastSaved) { history.reset(lastSaved.settings); setStep('data'); setScreen('editor'); } }}
+      />
+    );
+  }
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-[#0f0f12] text-[#e4e4e7]">
-      <Sidebar
-        settings={settings}
-        onUpdate={handleUpdateSettings}
-        onDownload={handleDownload}
-      />
-
-      <main className="flex-1 flex flex-col overflow-hidden bg-[#0f0f12]">
-        {/* Top Control Bar */}
-        <div className="w-full h-14 border-b border-[#2e2e33] bg-[#18181b] flex items-center px-6 shrink-0 z-20">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-[10px] text-[#a1a1aa] uppercase tracking-widest whitespace-nowrap">Chart Type</span>
-            <div className="flex bg-black/20 p-1 rounded-md border border-[#2e2e33] items-center gap-0.5">
-              <button
-                onClick={() => handleSwitchMode('bar')}
-                className={`px-3 py-1.5 rounded font-mono text-[9px] uppercase tracking-[0.15em] transition-colors select-none ${
-                  settings.chartType === 'bar' ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'
-                }`}
-              >
-                Varied Width Bar
-              </button>
-              <div className="w-[1px] h-3 bg-[#2e2e33] mx-0.5" />
-              <button
-                onClick={() => handleSwitchMode('donut')}
-                className={`px-3 py-1.5 rounded font-mono text-[9px] uppercase tracking-[0.15em] transition-colors select-none ${
-                  settings.chartType === 'donut' ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'
-                }`}
-              >
-                Donut
-              </button>
-              <div className="w-[1px] h-3 bg-[#2e2e33] mx-0.5" />
-              <button
-                onClick={() => handleSwitchMode('stacked')}
-                className={`px-3 py-1.5 rounded font-mono text-[9px] uppercase tracking-[0.15em] transition-colors select-none ${
-                  settings.chartType === 'stacked' ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'
-                }`}
-              >
-                Horizontal Bar
-              </button>
-            </div>
-          </div>
+    <div className="h-screen w-full flex flex-col bg-[#0f0f12] text-[#e4e4e7] min-w-0">
+      {/* Header: logo, steps, save state */}
+      <header className="min-h-16 shrink-0 bg-[#18181b] border-b border-[#2e2e33] flex flex-wrap items-center justify-between gap-3 px-5 py-2">
+        <button type="button" className="flex items-center gap-[18px]" onClick={() => { setLastSaved(readAutosave()); setScreen('start'); }} aria-label="Back to start">
+          <img src="/Capacity_Logo_White_2000w.svg" alt="Capacity" className="h-5 w-auto" />
+          <span className="font-mono text-[11px] tracking-widest uppercase text-white hidden lg:inline">Chart Generator</span>
+        </button>
+        <nav aria-label="Chart steps" className="flex items-center gap-1 bg-black/20 border border-[#2e2e33] rounded-md p-1">
+          {STEPS.map((st, i) => (
+            <button
+              key={st.id}
+              type="button"
+              aria-current={step === st.id ? 'step' : undefined}
+              onClick={() => setStep(st.id)}
+              className={`relative font-mono text-[11px] uppercase tracking-wider rounded-md px-3.5 h-9 transition-colors ${step === st.id ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'}`}
+            >
+              {i + 1} {st.label}
+              {stepIssueCount[st.id] ? <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-400" aria-label="needs fixing" /> : null}
+            </button>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]" aria-live="polite">{savedAt ? 'Saved' : ''}</span>
+          <Button onClick={undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (⌘Z)"><Icon name="undo" className="!text-[16px]" /></Button>
+          <Button onClick={redo} disabled={!history.canRedo} aria-label="Redo" title="Redo (⇧⌘Z)"><Icon name="redo" className="!text-[16px]" /></Button>
         </div>
+      </header>
 
-        {/* Chart Viewport */}
-        <div className={`flex-1 w-full h-full flex items-center justify-center p-8 overflow-auto transition-colors duration-300 ${isDarkCanvas ? 'bg-[#27272a]' : 'bg-gray-100'}`}>
-          <div className={`transition-all duration-300 ${settings.showVisualizer ? `shadow-2xl ring-1 ${isDarkCanvas ? 'shadow-black ring-white/10' : 'shadow-zinc-400 ring-black/10'}` : ''}`}>
-            <ChartPreview settings={settings} />
-          </div>
-        </div>
-
-        {/* Bottom Control Bar */}
-        <div className="w-full h-14 border-t border-[#2e2e33] bg-[#18181b] flex items-center px-6 shrink-0 z-20">
-          <div className="flex items-center gap-8">
-
-            {/* Canvas Preview Toggle */}
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] text-[#a1a1aa] uppercase tracking-widest whitespace-nowrap">Canvas Preview</span>
-              <EyeIcon
-                active={settings.showVisualizer}
-                onClick={() => handleUpdateSettings({ showVisualizer: !settings.showVisualizer })}
-              />
-            </div>
-
-            <div className="h-4 w-[1px] bg-[#2e2e33]" />
-
-            {/* Dark / Light Canvas Toggle */}
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] text-[#a1a1aa] uppercase tracking-widest whitespace-nowrap">Canvas Mode</span>
-              <button
-                onClick={() => setIsDarkCanvas(v => !v)}
-                className="w-7 h-7 flex items-center justify-center transition-all rounded hover:bg-zinc-700 text-[#e4e4e7]"
-                title={isDarkCanvas ? 'Switch to Light Canvas' : 'Switch to Dark Canvas'}
-              >
-                <span className="material-symbols-outlined !text-[18px] select-none">
-                  {isDarkCanvas ? 'light_mode' : 'dark_mode'}
-                </span>
-              </button>
-            </div>
-
-            <div className="h-4 w-[1px] bg-[#2e2e33]" />
-
-            {/* Aspect Ratio */}
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-[10px] text-[#a1a1aa] uppercase tracking-widest whitespace-nowrap">Aspect Ratio</span>
-
-              <div className="flex items-center gap-3">
-                <div className="flex gap-0.5 bg-black/20 p-1 rounded-md border border-[#2e2e33]">
-                  {(['square', 'vertical', 'wide', 'custom'] as CanvasType[]).map((type) => (
-                    <button
-                      key={type}
-                      onClick={() => handleUpdateSettings({ canvasType: type })}
-                      className={`px-3 py-1 rounded font-mono text-[9px] uppercase tracking-tighter transition-colors ${
-                        settings.canvasType === type
-                          ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]'
-                          : 'text-[#a1a1aa] hover:text-[#e4e4e7]'
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
-                </div>
-
-                {settings.canvasType === 'custom' && (
-                  <div className="flex gap-2 items-center px-3 py-1.5 bg-zinc-900 rounded-md border border-[#2e2e33] animate-in fade-in slide-in-from-left-2 duration-200">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[8px] text-[#a1a1aa] uppercase tracking-widest">W</span>
-                      <input
-                        type="number"
-                        value={settings.customWidth}
-                        onChange={(e) => handleUpdateSettings({ customWidth: Math.max(100, parseInt(e.target.value) || 0) })}
-                        className="w-14 bg-transparent font-mono text-[10px] text-center text-[#e4e4e7] focus:outline-none"
-                      />
-                    </div>
-                    <span className="text-[#2e2e33]">×</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[8px] text-[#a1a1aa] uppercase tracking-widest">H</span>
-                      <input
-                        type="number"
-                        value={settings.customHeight}
-                        onChange={(e) => handleUpdateSettings({ customHeight: Math.max(100, parseInt(e.target.value) || 0) })}
-                        className="w-14 bg-transparent font-mono text-[10px] text-center text-[#e4e4e7] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
+        {/* Step panel */}
+        <aside className="md:w-[400px] shrink-0 bg-[#18181b] border-b md:border-b-0 md:border-r border-[#2e2e33] flex flex-col max-h-[55vh] md:max-h-none">
+          <div ref={panelRef} className="flex-1 overflow-y-auto p-5">
+            {openNotes.length > 0 && (
+              <div role="status" className="mb-4 rounded border border-[#3a3a40] bg-[#202023] p-2.5 font-mono text-[11px] text-[#c7c3dc] space-y-1">
+                {openNotes.map((n, i) => <p key={i}>{n}</p>)}
+                <button type="button" className="underline text-[10px] uppercase tracking-wider opacity-70" onClick={() => setOpenNotes([])}>Dismiss</button>
               </div>
-            </div>
-
+            )}
+            {step === 'data' && <DataStep s={s} update={history.update} issues={issues} />}
+            {step === 'chart' && <ChartStep s={s} update={history.update} issues={issues} onPick={t => history.update(switchChartType(s, t))} />}
+            {step === 'text' && <TextStep s={s} update={history.update} issues={issues} />}
+            {step === 'style' && <StyleStep s={s} update={history.update} issues={issues} />}
+            {step === 'export' && <ExportStep s={s} update={history.update} issues={issues} onGo={setStep} onDownload={download} />}
           </div>
+          <div className="p-4 border-t border-[#2e2e33] flex gap-2">
+            {stepIndex > 0 && <Button onClick={() => setStep(STEPS[stepIndex - 1].id)}>Back</Button>}
+            {stepIndex < STEPS.length - 1 && (
+              <Button variant="primary" className="flex-1 h-11" onClick={() => setStep(STEPS[stepIndex + 1].id)}>
+                Continue to {STEPS[stepIndex + 1].label.toLowerCase()}
+              </Button>
+            )}
+          </div>
+        </aside>
+
+        {/* Preview */}
+        <main className={`relative flex-1 min-w-0 min-h-[300px] ${isDarkCanvas ? 'bg-[#27272a]' : 'bg-gray-100'}`}>
+          <PreviewBoundary onUndo={undo} resetKey={JSON.stringify(s)}>
+            <ChartPreview settings={s} />
+          </PreviewBoundary>
+        </main>
+      </div>
+
+      {/* Footer: canvas size and layout status */}
+      <footer className="min-h-14 shrink-0 bg-[#18181b] border-t border-[#2e2e33] flex flex-wrap items-center justify-between gap-3 px-5 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[11px] text-[#a1a1aa] uppercase tracking-wider mr-1">Size</span>
+          {CANVAS_PRESETS.map(p => (
+            <Button key={p.id} aria-pressed={s.canvasType === p.id} onClick={() => history.update({ canvasType: p.id })}
+              className={s.canvasType === p.id ? '!text-[#BFB9DA] !border-[#BFB9DA]/60' : ''}>
+              {p.label} <span className="opacity-60 normal-case">{p.w}×{p.h}</span>
+            </Button>
+          ))}
+          <Button aria-pressed={s.canvasType === 'custom'} onClick={() => history.update({ canvasType: 'custom' })}
+            className={s.canvasType === 'custom' ? '!text-[#BFB9DA] !border-[#BFB9DA]/60' : ''}>Custom</Button>
+          {s.canvasType === 'custom' && (
+            <div className="flex items-center gap-2 ml-1">
+              <SizeInput label="W" value={cw} onCommit={v => history.update({ customWidth: v })} />
+              <span className="text-[#52525b]">×</span>
+              <SizeInput label="H" value={ch} onCommit={v => history.update({ customHeight: v })} />
+            </div>
+          )}
+          <button type="button" onClick={() => setIsDarkCanvas(v => !v)} aria-label={isDarkCanvas ? 'Light preview background' : 'Dark preview background'}
+            className="ml-2 w-9 h-9 flex items-center justify-center rounded hover:bg-zinc-700 text-[#a1a1aa]">
+            <Icon name={isDarkCanvas ? 'light_mode' : 'dark_mode'} className="!text-[18px]" />
+          </button>
         </div>
-      </main>
+        <button type="button" onClick={() => setStep('export')}
+          className={`font-mono text-[11px] uppercase tracking-wider flex items-center gap-1.5 ${sum.errors ? 'text-red-300' : sum.warnings ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
+          <Icon name={sum.errors ? 'error' : sum.warnings ? 'warning' : 'check_circle'} className="!text-[16px]" />
+          {sum.errors ? `${sum.errors} to fix · Review`
+            : sum.warnings ? `${sum.warnings} note${sum.warnings > 1 ? 's' : ''} · Review`
+            : 'Layout check passed'}
+        </button>
+      </footer>
     </div>
   );
 };
