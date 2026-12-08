@@ -1,11 +1,17 @@
-
 export interface ChartDataRow {
   label: string;
   value: number;
 }
 
 export type CanvasType = 'square' | 'vertical' | 'wide' | 'custom';
+
+/** Chart types that can be drawn today. New types are added here as they are built. */
 export type ChartType = 'bar' | 'donut' | 'stacked';
+
+/** Every chart type shown in the picker, including ones still being built. */
+export type ChartTypeId = ChartType | 'time' | 'multibar' | 'multidonut';
+
+export type StepId = 'data' | 'chart' | 'text' | 'style' | 'export';
 
 export interface ChartSettings {
   chartType: ChartType;
@@ -35,7 +41,18 @@ export interface ChartSettings {
   contentColor: string;
   // Bar specific
   unitType?: 'none' | 'dollar' | 'percent';
+  abbreviateNumbers?: boolean;
   // Donut specific
   innerRadius?: number;
   outerRadius?: number;
+}
+
+export type CheckSeverity = 'error' | 'warning' | 'adjusted';
+
+export interface CheckIssue {
+  id: string;
+  severity: CheckSeverity;
+  message: string;
+  fix?: string;
+  step?: StepId;
 }
