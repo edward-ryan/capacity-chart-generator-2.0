@@ -59,6 +59,21 @@ export const FONT_WEIGHT: Record<string, string> = {
   'Basel Grotesk Mono': '400',
 };
 
+/**
+ * How each face is named in exported SVGs. Illustrator matches fonts by
+ * PostScript name (its own SVG export writes them that way), so that comes
+ * first; when there is no exact match it otherwise guesses, and with a family
+ * name alone it lands on another Basel face without warning. The family name
+ * follows for browsers, then a generic family so anything still missing falls
+ * back to a system font instead of a look-alike.
+ * If the installed fonts use different PostScript names, change them here.
+ */
+export const SVG_FONT_FAMILY: Record<string, string> = {
+  'Basel Classic': "'BaselClassic-Medium', 'Basel Classic', serif",
+  'Basel Grotesk': "'BaselGrotesk-Regular', 'Basel Grotesk', sans-serif",
+  'Basel Grotesk Mono': "'BaselGroteskMono-Regular', 'Basel Grotesk Mono', monospace",
+};
+
 const ELLIPSIS = '…';
 
 /** Shortens text with an ellipsis so it fits maxW. Uses the current font. */
