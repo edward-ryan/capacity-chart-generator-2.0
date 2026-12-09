@@ -43,6 +43,18 @@ chart.spec = { spec: 'capacity-chart/v1', type: 'line', /* … */ };   // or JSO
 
 Setting `spec` again redraws the chart.
 
+## Fallback image (recommended)
+
+Put the chart's PNG from ChartGen inside the tag:
+
+```html
+<capacity-chart spec="/charts/figure-3.spec.json">
+  <img src="/charts/figure-3.png" alt="Short description of the chart">
+</capacity-chart>
+```
+
+The picture shows until the live chart is drawn, then the chart replaces it. If the script, the spec or the chart fails, the picture stays and no error box is shown to visitors (the reason still goes to the browser console).
+
 ## Size
 
 The chart fills the width of the element and keeps the proportions of its canvas (square, vertical or wide, or a custom size from the spec). Control the size from your own CSS:

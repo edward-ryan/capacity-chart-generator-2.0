@@ -73,6 +73,9 @@ const STYLE = `
 }
 .error strong { display: block; margin-bottom: 4px; }
 .error ul { margin: 0; padding-left: 1.2em; }
+.fallback ::slotted(img), .fallback ::slotted(picture) { display: block; width: 100%; height: auto; }
+:host([state="drawn"]) .fallback { display: none; }
+:host([state="error"][has-fallback]) .error { display: none; }
 `;
 
 const problemText = (p: SpecProblem) => (p.path ? `${p.path}: ` : '') + p.message;
@@ -94,7 +97,20 @@ class CapacityChart extends HTMLElement {
     style.textContent = STYLE;
     this.box = document.createElement('div');
     this.box.className = 'chart';
-    this.root.append(style, this.box);
+    // A picture placed inside the tag shows until the chart is drawn, and
+    // stays if it can't be: when the script or a spec fails to load, or the
+    // spec has a problem. (Before the script runs, the browser shows it as is.)
+    const fallback = document.createElement('div');
+    fallback.className = 'fallback';
+    fallback.append(document.createElement('slot'));
+    this.root.append(style, this.box, fallback);
+  }
+
+  private hasFallback() { return !!this.querySelector(':scope > img, :scope > picture'); }
+
+  private setState(state: 'loading' | 'drawn' | 'error') {
+    this.setAttribute('state', state);
+    this.toggleAttribute('has-fallback', this.hasFallback());
   }
 
   /** The chart spec, as an object or JSON text. Setting it redraws the chart. */
@@ -125,6 +141,7 @@ class CapacityChart extends HTMLElement {
 
   private async update() {
     const run = ++this.run;
+    if (!this.hasAttribute('state')) this.setState('loading');
     const url = this.getAttribute('spec') || this.getAttribute('src');
     let spec: unknown = this._spec ?? this.inlineSpec();
     if (spec === undefined && url) {
@@ -148,6 +165,7 @@ class CapacityChart extends HTMLElement {
     r.warnings.forEach(w => console.warn(`<${TAG}>: ${problemText(w)}`));
 
     this._svg = r.svg;
+    this.setState('drawn');
     this.box.className = 'chart';
     this.box.removeAttribute('role');
     this.box.innerHTML = r.svg.replace(/^<\?xml[^>]*>\s*/, '');
@@ -159,6 +177,7 @@ class CapacityChart extends HTMLElement {
 
   private fail(errors: SpecProblem[]) {
     this._svg = '';
+    this.setState('error');
     this.box.className = 'error';
     this.box.setAttribute('role', 'alert');
     const head = document.createElement('strong');
