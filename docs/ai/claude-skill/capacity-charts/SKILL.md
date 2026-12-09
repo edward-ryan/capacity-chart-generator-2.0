@@ -16,7 +16,7 @@ Where a spec goes:
 1. **Get the data.** Use only numbers the person gives you or that appear in their material. Never invent, estimate or round data unless they ask. If something is missing (a total, a unit, a date range), ask.
 2. **Choose the chart** with the rules below. If two types fit, pick the simpler one and say why in one line.
 3. **Write the words.** A short, specific title. A caption that states the takeaway in one sentence. The source, if known. An `alt` sentence describing what the chart shows.
-4. **Write the spec.** Use the format below exactly. Numbers are plain numbers (`45`, not `"45%"`).
+4. **Write the spec.** Use the format below exactly. Numbers are plain numbers (`45`, not `"45%"`), and percentages are written out of 100 (`62`, not `0.62`). Every row needs a value: if one is missing, ask.
 5. **Check it** against the hard rules. Fix it, or tell the person what's wrong with the data.
 6. **Reply** with the spec in one ```json block, then one or two lines: the chart type and why, and anything they should check.
 

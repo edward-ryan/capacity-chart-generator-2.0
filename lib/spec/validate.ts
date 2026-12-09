@@ -101,11 +101,18 @@ export const validateSpec = (input: unknown): SpecResult => {
       if (typeof v === 'number' && Number.isFinite(v)) return v;
       const n = parseLooseNumber(String(v ?? ''));
       if (Number.isFinite(n)) { converted++; return n; }
+      if (v === null || v === undefined || String(v).trim() === '') {
+        err(`${path}.values[${j}]`, `${rowName(i, label)} has an empty value. Charts can’t show gaps yet: fill it in, or remove the row.`);
+        return 0;
+      }
       err(`${path}.values[${j}]`, `${rowName(i, label)}: “${String(v)}” isn’t a number.`);
       return 0;
     });
     return { label, values: nums };
   });
+  const seen = new Set<string>(), dupes = new Set<string>();
+  for (const r of rows) { const key = r.label.trim().toLowerCase(); if (key && seen.has(key)) dupes.add(r.label.trim()); seen.add(key); }
+  if (dupes.size) warn('data.rows', `${[...dupes].map(d => `“${d}”`).join(', ')} appear${dupes.size > 1 ? '' : 's'} more than once, so readers can’t tell the rows apart. Give each row its own label.`);
   if (converted) warn('data.rows', `${converted} value${converted > 1 ? 's were' : ' was'} written as text and converted to numbers.`);
 
   const width = Math.max(...rows.map(r => r.values.length));
@@ -177,6 +184,12 @@ export const validateSpec = (input: unknown): SpecResult => {
   if (isObj(raw.format) && usesFormat(type)) {
     format = { unit: pick(raw.format.unit, ['none', 'dollar', 'percent'] as const, 'format.unit'), abbreviate: bool(raw.format.abbreviate, 'format.abbreviate') };
   } else if (raw.format !== undefined && !usesFormat(type)) warn('format', `A ${info.name.toLowerCase()} doesn’t use number formatting; it was ignored.`);
+
+  // Shares written as fractions (0.62 for 62%) would be drawn as 0.62%.
+  const allVals = rows.flatMap(r => r.values);
+  const fractions = allVals.length > 0 && allVals.every(v => v >= 0 && v <= 1) && allVals.some(v => v > 0 && v < 1);
+  const showsPercent = type === 'stacked' || type === 'donut' || format?.unit === 'percent';
+  if (fractions && showsPercent) warn('data.rows', 'All values are between 0 and 1, so they’re drawn as less than 1%. If they’re fractions (0.62 for 62%), multiply them by 100.');
 
   const values = usesValues(type) ? bool(raw.values, 'values') : undefined;
 

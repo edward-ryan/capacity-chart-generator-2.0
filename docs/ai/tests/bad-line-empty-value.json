@@ -1,0 +1,44 @@
+{
+ "spec": "capacity-chart/v1",
+ "type": "line",
+ "title": "WEEKLY SALES",
+ "data": {
+  "series": [
+   "Online",
+   "In person"
+  ],
+  "rows": [
+   {
+    "label": "W1",
+    "values": [
+     10,
+     8
+    ]
+   },
+   {
+    "label": "W2",
+    "values": [
+     12,
+     null
+    ]
+   },
+   {
+    "label": "W3",
+    "values": [
+     15,
+     9
+    ]
+   },
+   {
+    "label": "W4",
+    "values": [
+     14,
+     11
+    ]
+   }
+  ]
+ },
+ "highlight": {
+  "series": "Online"
+ }
+}
