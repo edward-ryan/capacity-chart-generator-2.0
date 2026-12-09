@@ -256,21 +256,21 @@ export const suggestChart = (data: ChartDataRow[]): { id: ChartTypeId; fallback:
   const looksLikeDates = data.length >= 3 && data.filter(r =>
     /\b(19|20)\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bq[1-4]\b|^\d{1,2}[/-]\d{1,2}/i.test(r.label)).length >= data.length * 0.7;
   if (looksLikeDates) {
-    return { id: 'line', fallback: 'line', reason: 'Your labels look like dates, so a line chart is suggested.' };
+    return { id: 'line', fallback: 'line', reason: 'Suggested: Line Chart. The labels look like dates.' };
   }
   const series = dataSeriesCount(data);
   if (series === 2) {
-    return { id: 'bullet', fallback: 'bullet', reason: 'You have two values for each category, so a bullet chart is suggested.' };
+    return { id: 'bullet', fallback: 'bullet', reason: 'Suggested: Bullet Chart. Each category has two values.' };
   }
   if (series >= 3) {
     // The guidelines prefer the bubble matrix to grouped bars: it's easier to scan.
-    return { id: 'bubble', fallback: 'bubble', reason: `You have ${series} values for each category, so a bubble matrix is suggested.` };
+    return { id: 'bubble', fallback: 'bubble', reason: `Suggested: Bubble Matrix Chart. Each row has ${series} values.` };
   }
   if (data.length === 1 && data[0].value >= 0 && data[0].value <= 100) {
-    return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut chart is suggested.' };
+    return { id: 'donut', fallback: 'donut', reason: 'Suggested: Donut Chart. There is one value out of 100.' };
   }
   if (allPositive && data.length >= 2 && data.length <= 8 && sum >= 95 && sum <= 100.5) {
-    return { id: 'stacked', fallback: 'stacked', reason: `Your values add up to ${Math.round(sum)}%, so a horizontal stacked bar chart is suggested.` };
+    return { id: 'stacked', fallback: 'stacked', reason: `Suggested: Horizontal Stacked Bar Chart. Values add up to ${Math.round(sum)}%.` };
   }
-  return { id: 'bar', fallback: 'bar', reason: `You’re comparing ${data.length} categories, so a varied width bar chart is suggested.` };
+  return { id: 'bar', fallback: 'bar', reason: 'Suggested: Varied Width Bar Chart. There is one value per category.' };
 };

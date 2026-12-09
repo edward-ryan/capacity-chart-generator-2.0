@@ -4,6 +4,7 @@ import { Button, Field, Icon, Label, Section, Segmented, ShowToggle, StepIntro, 
 import { ChartPicker } from './ChartPicker';
 import { chartInfo, suggestChart } from '../lib/chartTypes';
 import { describeImport, parseTable } from '../lib/csv';
+import { PLACEHOLDER_LABEL } from '../lib/checks';
 import { cleanNumber, formatPlain, parseLooseNumber } from '../lib/format';
 import { summarize } from '../lib/checks';
 import { assessAll, assessCurrent, bestAlternative, isSampleData } from '../lib/chartFit';
@@ -20,7 +21,10 @@ interface StepProps {
   issues: CheckIssue[];
 }
 
-const IssueList = ({ issues, onGo }: { issues: CheckIssue[]; onGo?: (step: StepId) => void }) => {
+/** A one-click fix shown inside a warning, keyed by the issue's id. */
+type IssueActions = Record<string, { label: string; run: () => void }>;
+
+const IssueList = ({ issues, onGo, actions }: { issues: CheckIssue[]; onGo?: (step: StepId) => void; actions?: IssueActions }) => {
   if (!issues.length) return null;
   const style = {
     error: { icon: 'error', cls: 'border-red-900/60 bg-red-900/20 text-red-300' },
@@ -34,7 +38,12 @@ const IssueList = ({ issues, onGo }: { issues: CheckIssue[]; onGo?: (step: StepI
           <Icon name={style[i.severity].icon} className="!text-[16px] shrink-0" />
           <div className="flex-1 space-y-1">
             <p>{i.message}</p>
-            {i.fix && <p className="opacity-75">{i.fix}</p>}
+            {actions?.[i.id] ? (
+              <button type="button" onClick={actions[i.id].run}
+                className="mt-1 inline-flex items-center gap-1.5 rounded border border-current/40 px-2.5 h-8 font-mono text-[11px] uppercase tracking-[0.08em] hover:bg-white/5">
+                <Icon name="add" className="!text-[16px]" />{actions[i.id].label}
+              </button>
+            ) : i.fix && <p className="opacity-75">{i.fix}</p>}
           </div>
           {onGo && i.step && (
             <button type="button" onClick={() => onGo(i.step!)} className="shrink-0 underline underline-offset-2 opacity-80 hover:opacity-100 uppercase tracking-[0.08em] text-[11px]">
@@ -172,8 +181,6 @@ const SeriesDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, upd
   // Category names get the room on bullet charts; numbers get it on grouped and line charts.
   const valueW = isBubble && count > 4 ? 'w-[52px] shrink-0' : !isLine && count <= 2 ? 'w-[76px] shrink-0' : 'flex-1 min-w-0';
   const labelW = isLine ? '!w-[88px] shrink-0 !px-2 !text-[11px]' : count > 2 ? '!w-[112px] shrink-0' : 'flex-1 min-w-0';
-  const info = chartInfo(type);
-
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -222,12 +229,7 @@ const SeriesDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, upd
         <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-[0.08em]">
           + Add row
         </button>
-        {isLine ? <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">{rows.length} points. Labels can be months, years, dates or durations like 1:30.</p>
-          : info.max && rows.length > 0 && (
-            <p className={`text-[14px] leading-[1.6] ${rows.length > info.max.count ? 'text-amber-300' : 'text-[#a1a1aa]'}`}>
-              {rows.length} of {info.max.count} recommended {info.max.noun === 'category' ? 'categories' : `${info.max.noun}s`}
-            </p>
-          )}
+        {isLine && <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">Labels can be months, years, dates or durations like 1:30.</p>}
       </div>
     </div>
   );
@@ -279,17 +281,26 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
   };
 
   const visibleRows = isDonut ? rows.slice(0, 1) : rows;
+  // Stacked bars that don't reach 100%: one click adds the missing share as a new row.
+  const [focusRow, setFocusRow] = useState(-1);
+  const remaining = cleanNumber(100 - total);
+  const actions: IssueActions = s.chartType === 'stacked' && remaining > 0 && total > 0 ? {
+    'under-100': {
+      label: `Add a row for the remaining ${formatPlain(remaining)}%`,
+      run: () => { update({ data: [...rows, { label: PLACEHOLDER_LABEL, value: remaining }] }); setFocusRow(rows.length); },
+    },
+  } : {};
   const stepIssues = issues.filter(i => i.step === 'data' && i.severity !== 'adjusted');
 
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 2 — Input or Upload Data" title="Add your data">{isDonut ? 'A donut shows one value out of 100%.'
+      <StepIntro step="Step 2 — Data" title="Input or Upload Data">{isDonut ? 'A donut shows one value out of 100%.'
             : s.chartType === 'stacked' ? 'Enter shares that add up to 100%.'
             : isLine ? 'Add a row for each date or period, and a column for each line.'
             : s.chartType === 'bullet' ? 'Add a row for each category, with a main value and a value to compare it to.'
             : s.chartType === 'grouped' ? 'Add a row for each group, and a column for each bar in the group.'
             : s.chartType === 'bubble' ? 'Add a row for each category down the side, and a column for each category along the top. Up to 10 of each.'
-            : 'Enter a label and value for each category. Star one to make it wider.'}</StepIntro>
+            : 'Enter a label and value for each category. Star a row to highlight it.'}</StepIntro>
 
       <div className="flex gap-2">
         <Button onClick={() => setPasteOpen(o => !o)} aria-expanded={pasteOpen}><Icon name="content_paste" className="!text-[16px]" />Paste</Button>
@@ -320,7 +331,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
       )}
 
       <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
-      <IssueList issues={stepIssues} />
+      <IssueList issues={stepIssues} actions={actions} />
 
       {multi ? <SeriesDataGrid s={s} update={update} /> : (<>
       <div className="space-y-2" role="table" aria-label="Chart data">
@@ -339,6 +350,8 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
             )}
             <input
               aria-label={`Label for row ${i + 1}`}
+              autoFocus={i === focusRow}
+              onFocus={e => { if (i === focusRow) { e.target.select(); setFocusRow(-1); } }}
               value={row.label}
               onChange={e => setRow(i, { label: e.target.value })}
               className={`${inputCls} flex-1 min-w-0`}
@@ -368,22 +381,16 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
         </button>
       )}
 
-      {!isDonut && info.max && rows.length > 0 && (
-        <p className={`text-[14px] leading-[1.6] ${rows.length > info.max.count ? 'text-amber-300' : 'text-[#a1a1aa]'}`}>
-          {rows.length} of {info.max.count} recommended {info.max.noun === 'category' ? 'categories' : `${info.max.noun}s`}
-        </p>
-      )}
-
       {s.chartType === 'stacked' && rows.length > 0 && (
         <p className={`font-mono text-[11px] uppercase tracking-[0.08em] ${total > 100.0001 ? 'text-red-300' : total < 99.9999 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
           Total: {formatPlain(total)}% of 100%
         </p>
       )}
 
-      {(isDonut ? rows.length > 0 : s.highlightedIndex !== undefined && s.highlightedIndex >= 0) && (
+      {isDonut && rows.length > 0 && (
         <label className="flex items-center gap-2 font-mono text-[11px] text-[#a1a1aa] uppercase tracking-[0.08em] cursor-pointer">
           <input type="checkbox" checked={s.useHighlightColor} onChange={() => update({ useHighlightColor: !s.useHighlightColor })} style={{ accentColor: '#BFB9DA' }} />
-          {isDonut ? 'Use highlight color' : 'Use highlight color on the starred row'}
+          Use highlight color
         </label>
       )}
       </>)}
@@ -398,10 +405,10 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
   const fits = assessAll(s);
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 1 — Select Chart Type" title="What should the chart show?">
-        {sample ? 'Pick the chart that fits your data. You can switch at any time and your data stays.'
-          : suggestion ? `${suggestion.reason} You can switch at any time and your data stays.`
-          : 'Add data and a chart will be suggested.'}
+      <StepIntro step="Step 1 — Chart" title="Select Chart Type">
+        {sample ? 'Data is kept when you switch chart type.'
+          : suggestion ? `${suggestion.reason} Data is kept when you switch chart type.`
+          : 'A chart type is suggested once data is added.'}
       </StepIntro>
       <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
       <ChartPicker
@@ -418,7 +425,7 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
 // ── 3 Text ─────────────────────────────────────────────────────────────────
 export const TextStep: React.FC<StepProps> = ({ s, update, issues }) => (
   <div className="space-y-4">
-    <StepIntro step="Step 3 — Adjust Chart Labels" title="Add the words">Text wraps to fit the canvas.</StepIntro>
+    <StepIntro step="Step 3 — Text" title="Adjust Chart Labels">Text wraps to fit the canvas.</StepIntro>
     <IssueList issues={issues.filter(i => i.step === 'text')} />
     <Field label="Title" htmlFor="f-title" show={s.showTitle} onToggle={() => update({ showTitle: !s.showTitle })}>
       <textarea id="f-title" rows={2} className={`${inputCls} uppercase resize-none`} value={s.title} onChange={e => update({ title: e.target.value })} />
@@ -479,7 +486,7 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
   const outer = s.outerRadius ?? 500;
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 4 — Edit Chart Styling" title="Set the look" />
+      <StepIntro step="Step 4 — Style" title="Edit Chart Styling" />
       <IssueList issues={issues.filter(i => i.step === 'style')} />
       {whiteOnly(s.chartType) ? (
         <Section title="Color">
@@ -560,12 +567,12 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
   const adjusted = issues.filter(i => i.severity === 'adjusted');
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 5 — Export and Download" title="Final checks">{sum.errors ? `${sum.errors} thing${sum.errors > 1 ? 's' : ''} to fix before this chart is ready.`
-            : sum.warnings ? 'The layout works. Check the notes below.'
-            : 'Everything fits and the numbers add up.'}</StepIntro>
-      {errors.length > 0 && <div className="space-y-2"><Label>Needs fixing</Label><IssueList issues={errors} onGo={onGo} /></div>}
-      {warnings.length > 0 && <div className="space-y-2"><Label>Worth a look</Label><IssueList issues={warnings} onGo={onGo} /></div>}
-      {adjusted.length > 0 && <div className="space-y-2"><Label>Adjusted automatically</Label><IssueList issues={adjusted} onGo={onGo} /></div>}
+      <StepIntro step="Step 5 — Export" title="Export and Download">{sum.errors ? `${sum.errors} error${sum.errors > 1 ? 's' : ''} to fix before export.`
+            : sum.warnings ? `${sum.warnings} warning${sum.warnings > 1 ? 's' : ''} to review.`
+            : null}</StepIntro>
+      {errors.length > 0 && <div className="space-y-2"><Label>Errors</Label><IssueList issues={errors} onGo={onGo} /></div>}
+      {warnings.length > 0 && <div className="space-y-2"><Label>Warnings</Label><IssueList issues={warnings} onGo={onGo} /></div>}
+      {adjusted.length > 0 && <div className="space-y-2"><Label>Automatic adjustments</Label><IssueList issues={adjusted} onGo={onGo} /></div>}
       {!issues.length && (
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E9FF70]"><Icon name="check_circle" className="!text-[18px]" />Layout check passed</div>
       )}

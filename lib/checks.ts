@@ -10,6 +10,9 @@ import { isMultiSeries, seriesCount, seriesValue } from './series';
 
 type Pt = [number, number];
 
+/** Label given to a row added by a one-click fix, until the person names it. */
+export const PLACEHOLDER_LABEL = 'EDIT LABEL HERE';
+
 /** How far two convex shapes overlap (0 if they don't). Separating axis test. */
 const penetration = (a: Pt[], b: Pt[]): number => {
   let min = Infinity;
@@ -41,6 +44,9 @@ const dataChecks = (s: ChartSettings): CheckIssue[] => {
   }
   if (data.some(d => d.value < 0 || (isMultiSeries(s.chartType) && (d.more || []).some(v => v < 0)))) {
     issues.push({ id: 'negative', severity: 'error', message: 'Some values are negative. This chart can’t show negative values, so they’re drawn as 0.', fix: 'Check the values in the data step.', step: 'data' });
+  }
+  if (data.some(d => d.label.trim() === PLACEHOLDER_LABEL)) {
+    issues.push({ id: 'placeholder-label', severity: 'warning', message: `A row is still labelled “${PLACEHOLDER_LABEL}”.`, fix: 'Rename it in the data step.', step: 'data' });
   }
   if (data.some(d => !d.label.trim())) {
     issues.push({ id: 'empty-label', severity: 'warning', message: 'Some rows have no label.', fix: 'Add a label to every row.', step: 'data' });

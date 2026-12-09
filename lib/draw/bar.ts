@@ -204,7 +204,8 @@ export const drawBar = (ctx: DrawCtx) => {
     const isHigh = i === highIdx;
     const barW = isHigh ? highBarW : standardBarW;
     const h = (Math.max(0, item.value) / roundedMax) * availableHeight;
-    const color = isHigh && s.useHighlightColor ? hi : fg;
+    // The star is the highlight: the starred bar is wider and in the highlight color.
+    const color = isHigh ? hi : fg;
 
     p.noStroke(); p.fill(color);
     p.rect(x, axisY - h, barW, h);

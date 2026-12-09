@@ -58,15 +58,65 @@ export const drawStacked = (ctx: DrawCtx) => {
   const tiersAbove = Math.max(1, Math.floor((barY - leaderAbove - meta.top) / tierH) + 1);
   const tiersBelow = Math.max(1, Math.floor((meta.bottom - (barY + barH + leaderBelow)) / tierH) + 1);
 
-  const placed: { side: 'above' | 'below'; tier: number; x0: number; x1: number }[] = [];
+  type Side = 'above' | 'below';
+  type Spot = { side: Side; tier: number; x0: number; x1: number; lx: number };
   const pad = 16 * k;
-  const overlapAt = (side: string, tier: number, x0: number, x1: number) =>
-    placed.filter(q => q.side === side && q.tier === tier)
-      .reduce((a, q) => a + Math.max(0, Math.min(x1, q.x1 + pad) - Math.max(x0, q.x0 - pad)), 0);
+  /**
+   * How badly two labels collide. Overlapping text is far worse than a leader
+   * line passing through a nearer label, which is worse than moving out a tier.
+   */
+  const clash = (a: Spot, b: Spot) => {
+    if (a.side !== b.side) return 0;
+    if (a.tier === b.tier) return 10000 * Math.max(0, Math.min(a.x1, b.x1 + pad) - Math.max(a.x0, b.x0 - pad));
+    const [near, far] = a.tier < b.tier ? [a, b] : [b, a];
+    return far.lx >= near.x0 - pad && far.lx <= near.x1 + pad ? 1000 * (far.x1 - far.x0) : 0;
+  };
+  const addCost = (placed: Spot[], c: Spot) => placed.reduce((a, q) => a + clash(q, c), 0) + c.tier;
+
+  // Where each label could go: preferred side first, then further tiers.
+  const segX: number[] = [];
+  { let xx = left; sorted.forEach((_, i) => { segX.push(xx); xx += segW[i] + gap; }); }
+  const candidates: Spot[][] = sorted.slice(0, n - 1).map((_, i) => {
+    let textX = segX[i] + 13 * k;
+    if (textX + labels[i].width > right) textX = right - labels[i].width;
+    const preferred: Side = i % 2 !== 0 ? 'above' : 'below';
+    const out: Spot[] = [];
+    for (let tier = 0; tier < Math.max(tiersAbove, tiersBelow); tier++) {
+      (preferred === 'above' ? ['above', 'below'] as Side[] : ['below', 'above'] as Side[]).forEach(side => {
+        if (tier < (side === 'above' ? tiersAbove : tiersBelow)) out.push({ side, tier, x0: textX, x1: textX + labels[i].width, lx: segX[i] });
+      });
+    }
+    return out;
+  });
+
+  // Search for a layout with no collisions, keeping labels as close to the
+  // bar as possible. Earlier labels can move out to make room for later ones.
+  // Falls back to the least-colliding layout if none is clean.
+  // Start from one-at-a-time placement, so the search can only improve on it.
+  let best: Spot[] = [];
+  let bestCost = 0;
+  candidates.forEach(opts => {
+    const pick = opts.reduce((b, c) => (addCost(best, c) < addCost(best, b) ? c : b), opts[0]);
+    bestCost += addCost(best, pick);
+    best = [...best, pick];
+  });
+  let steps = 0;
+  const chosen: Spot[] = [];
+  const search = (i: number, cost: number) => {
+    if (cost >= bestCost || ++steps > 40000) return;
+    if (i === candidates.length) { best = [...chosen]; bestCost = cost; return; }
+    for (const c of candidates[i]) {
+      const add = addCost(chosen, c);
+      chosen.push(c);
+      search(i + 1, cost + add);
+      chosen.pop();
+    }
+  };
+  search(0, 0);
 
   let x = left;
   sorted.forEach((item, i) => {
-    const color = item.originalIndex === s.highlightedIndex && s.useHighlightColor ? hi : fg;
+    const color = item.originalIndex === s.highlightedIndex ? hi : fg;
     const w = segW[i];
     p.noStroke(); p.fill(color);
     p.rect(x, barY, w, barH);
@@ -84,23 +134,8 @@ export const drawStacked = (ctx: DrawCtx) => {
       p.stroke(color); p.strokeWeight(2);
       p.line(x + w, baseY, textX + labels[i].width, baseY);
     } else {
-      // Keep labels inside the canvas.
-      let textX = x + 13 * k;
-      if (textX + labels[i].width > right) textX = right - labels[i].width;
-      const x0 = textX, x1 = textX + labels[i].width;
-      // Even segments go below, odd above; move further out on collision.
-      const preferred: 'above' | 'below' = i % 2 !== 0 ? 'above' : 'below';
-      const options: { side: 'above' | 'below'; tier: number }[] = [];
-      for (let t = 0; t < Math.max(tiersAbove, tiersBelow); t++) {
-        const order: ('above' | 'below')[] = preferred === 'above' ? ['above', 'below'] : ['below', 'above'];
-        order.forEach(side => { if (t < (side === 'above' ? tiersAbove : tiersBelow)) options.push({ side, tier: t }); });
-      }
-      let choice = options.find(o => overlapAt(o.side, o.tier, x0, x1) === 0);
-      if (!choice) {
-        choice = options.reduce((best, o) => (overlapAt(o.side, o.tier, x0, x1) < overlapAt(best.side, best.tier, x0, x1) ? o : best), options[0]);
-      }
-      placed.push({ ...choice, x0, x1 });
-
+      const choice = best[i];
+      const textX = choice.x0;
       p.stroke(color); p.strokeWeight(2);
       p.textAlign(p.LEFT, p.BASELINE);
       if (choice.side === 'above') {
