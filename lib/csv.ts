@@ -69,7 +69,7 @@ export const parseTable = (text: string): ImportResult => {
     if (isNaN(value)) {
       if (firstContentLine) {
         result.headerSkipped = true;
-        result.seriesNames = cells.slice(1, 6).map(c => c.trim());
+        result.seriesNames = cells.slice(1, 11).map(c => c.trim());
       } else {
         result.skipped.push({ line: lineNo, text: line, reason: `“${cells[1]}” isn’t a number` });
       }
@@ -77,8 +77,8 @@ export const parseTable = (text: string): ImportResult => {
       return;
     }
     firstContentLine = false;
-    const more = cells.slice(2, 6).map(c => parseLooseNumber(c)).map(n => { if (isNaN(n)) { result.zeroedCells++; return 0; } return n; });
-    result.seriesCount = Math.max(result.seriesCount, 1 + cells.slice(2, 6).filter(c => c !== '').length);
+    const more = cells.slice(2, 11).map(c => parseLooseNumber(c)).map(n => { if (isNaN(n)) { result.zeroedCells++; return 0; } return n; });
+    result.seriesCount = Math.max(result.seriesCount, 1 + cells.slice(2, 11).filter(c => c !== '').length);
     result.rows.push(more.length ? { label: cells[0], value, more } : { label: cells[0], value });
   });
   return result;

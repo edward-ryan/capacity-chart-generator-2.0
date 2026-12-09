@@ -21,12 +21,12 @@ npm run dev
 | `components/steps.tsx` | The five step panels |
 | `components/ChartPreview.tsx` | p5 canvas preview and PNG / SVG / ZIP / chart file downloads |
 | `lib/chartTypes.ts` | Chart type list, defaults, canvas presets, chart suggestion |
-| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts`, `line.ts` and `hbar.ts` (bullet and grouped bar) draw each chart |
+| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts`, `line.ts`, `hbar.ts` (bullet and grouped bar) and `bubble.ts` (bubble matrix) draw each chart |
 | `lib/draw/mockP5.ts` | Renders the same drawing code to SVG and records where text lands |
 | `lib/chartFit.ts` | Which chart types suit the data. Each type has a rule that returns suggested, works, caution (allowed, with a note) or blocked (would mislead) |
 | `lib/checks.ts` | Layout and data checks (text off the canvas, overlapping text, text on bars, totals) |
 | `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
-| `lib/series.ts` | Multi-series data (line, bullet, grouped): series per type, names, highlight colors |
+| `lib/series.ts` | Multi-series data (line, bullet, grouped, bubble): series per type, names, highlight colors |
 | `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
 
 ## Adding a chart type
@@ -59,3 +59,12 @@ Opening the site with `?test` in the URL exposes `window.__chartgen.load(setting
 - Grouped: 2 or 3 bars per group, up to 6 groups. Starred series in the highlight color, then hatched black, then solid black.
 - Percent axes run 0–100% once the top value passes 50%.
 - Category labels shrink before breaking a word, wrap to 2 lines, and are shortened (with a note) only as a last resort. If rows are too close for even one line, the layout check reports an error.
+
+## Bubble matrix rules
+
+- From the R1 example and guidelines p. 146: rows down the left, columns along the top on 45° leader lines, a bubble at each crossing sized by area.
+- Uses the full color palette (any light or dark preset). Star one row or one column to highlight it in the highlight color; only one at a time.
+- Up to 10 rows and 10 columns (`value` + `more`, `seriesNames` name the columns).
+- Values sit inside bubbles that can hold them, and beside smaller ones. "Values on bubbles" turns them off.
+- Long column names are shortened so the leaders never take more than about a third of the chart height; tight rows are reported as a layout error.
+- 3+ values per row now suggests the bubble matrix, as the guidelines prefer it to grouped bars.

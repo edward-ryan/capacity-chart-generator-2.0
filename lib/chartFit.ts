@@ -77,7 +77,13 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
     if (series > 3) return { level: 'caution', reason: `The guidelines recommend at most 3 bars per group; you have ${series}. Only the first 3 are shown.` };
     return overMax('grouped', data.length);
   },
-  bubble: () => null,
+  bubble: data => {
+    if (anyNegative(data)) return { level: 'blocked', reason: 'Some values are negative, and bubbles can’t show negative values.' };
+    const cols = dataSeriesCount(data);
+    if (cols < 2) return { level: 'caution', reason: 'A bubble matrix compares several columns per row. With one, a varied width bar chart is clearer.' };
+    if (cols > 10) return { level: 'caution', reason: `The guidelines recommend at most 10 columns; you have ${cols}. Only the first 10 are shown.` };
+    return overMax('bubble', data.length);
+  },
 };
 
 export const isSampleData = (s: ChartSettings) => {
@@ -97,7 +103,7 @@ export const assessAll = (s: ChartSettings): Record<ChartTypeId, Fit> => {
   const multi = dataSeriesCount(s.data) > 1;
   ids.forEach(id => {
     const problem = RULES[id](s.data);
-    const single = id !== 'bubble' && !isMultiSeries(id);
+    const single = !isMultiSeries(id);
     if (problem) out[id] = problem;
     else if (multi && single) out[id] = { level: 'caution', reason: 'Your data has more than one value per row. This chart shows only the first.' };
     else out[id] = { level: 'works' };
@@ -115,7 +121,7 @@ export const assessCurrent = (s: ChartSettings): Fit => assessAll(s)[s.chartType
 /** Best ready-to-use chart type for the data, other than the current one. */
 export const bestAlternative = (s: ChartSettings): ChartType | null => {
   const fits = assessAll(s);
-  const ready: ChartType[] = ['bar', 'bullet', 'grouped', 'stacked', 'donut', 'line'];
+  const ready: ChartType[] = ['bar', 'bullet', 'bubble', 'grouped', 'stacked', 'donut', 'line'];
   const order: FitLevel[] = ['suggested', 'works'];
   for (const lvl of order) {
     const hit = ready.find(id => id !== s.chartType && fits[id].level === lvl);

@@ -2,17 +2,17 @@ export interface ChartDataRow {
   label: string;
   /** First (or only) series. */
   value: number;
-  /** Series 2–5 for charts with more than one series (line, bullet, grouped). */
+  /** Series 2 and up for charts with more than one series (line, bullet, grouped, bubble). */
   more?: number[];
 }
 
 export type CanvasType = 'square' | 'vertical' | 'wide' | 'custom';
 
 /** Chart types that can be drawn today. New types are added here as they are built. */
-export type ChartType = 'bar' | 'donut' | 'stacked' | 'line' | 'bullet' | 'grouped';
+export type ChartType = 'bar' | 'donut' | 'stacked' | 'line' | 'bullet' | 'grouped' | 'bubble';
 
 /** Every chart type shown in the picker, including ones still being built. */
-export type ChartTypeId = ChartType | 'bubble';
+export type ChartTypeId = ChartType;
 
 export type StepId = 'chart' | 'data' | 'text' | 'style' | 'export';
 
@@ -26,6 +26,8 @@ export interface ChartSettings {
   showSource: boolean;
   data: ChartDataRow[];
   highlightedIndex?: number;
+  /** Bubble matrix: the starred column (-1 for none). A row or a column can be starred, not both. */
+  highlightedColumn?: number;
   useHighlightColor: boolean;
   showVisualizer: boolean;
   yAxisDensity: number; // 0: Less, 1: Medium, 2: More

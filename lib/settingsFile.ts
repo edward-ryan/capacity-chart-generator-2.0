@@ -14,7 +14,7 @@ export interface LoadResult {
   notes: string[];
 }
 
-const KNOWN_CHART_TYPES = ['bar', 'donut', 'stacked', 'line', 'bullet', 'grouped'];
+const KNOWN_CHART_TYPES = ['bar', 'donut', 'stacked', 'line', 'bullet', 'grouped', 'bubble'];
 
 /**
  * Validates a chart file before it touches the app. Accepts 2.0 files and
@@ -52,7 +52,7 @@ export const parseSettingsFile = (text: string): LoadResult => {
     if (!row || typeof row !== 'object') { notes.push(`Row ${i + 1} was skipped because it’s empty.`); return; }
     const value = typeof row.value === 'number' ? row.value : parseLooseNumber(String(row.value ?? ''));
     if (!Number.isFinite(value)) { notes.push(`Row ${i + 1} was skipped because its value isn’t a number.`); return; }
-    const more = Array.isArray(row.more) ? row.more.slice(0, 4).map((v: any) => { const n = typeof v === 'number' ? v : parseLooseNumber(String(v ?? '')); return Number.isFinite(n) ? n : 0; }) : undefined;
+    const more = Array.isArray(row.more) ? row.more.slice(0, 9).map((v: any) => { const n = typeof v === 'number' ? v : parseLooseNumber(String(v ?? '')); return Number.isFinite(n) ? n : 0; }) : undefined;
     data.push(more && more.length ? { label: row.label == null ? '' : String(row.label), value, more } : { label: row.label == null ? '' : String(row.label), value });
   });
 
@@ -74,8 +74,9 @@ export const parseSettingsFile = (text: string): LoadResult => {
   out.yAxisDensity = Math.min(2, Math.max(0, Math.round(out.yAxisDensity)));
   out.customWidth = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, out.customWidth || 1500));
   out.customHeight = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, out.customHeight || 1500));
+  if (out.chartType !== 'bubble' || (out.highlightedColumn ?? -1) >= (out.seriesNames?.length ?? 1)) out.highlightedColumn = -1;
   if (!highlightsSeries(out.chartType) && out.highlightedIndex !== undefined && (out.highlightedIndex >= data.length)) out.highlightedIndex = -1;
-  out.seriesNames = Array.isArray(raw.seriesNames) ? raw.seriesNames.slice(0, 5).map((n: any) => String(n ?? '')) : DEFAULT_SETTINGS.seriesNames;
+  out.seriesNames = Array.isArray(raw.seriesNames) ? raw.seriesNames.slice(0, 10).map((n: any) => String(n ?? '')) : DEFAULT_SETTINGS.seriesNames;
   if (!out.seriesNames!.length) out.seriesNames = ['Series 1'];
   if (!/^#[0-9a-f]{6}$/i.test(out.lineHighlightColor || '')) out.lineHighlightColor = DEFAULT_SETTINGS.lineHighlightColor;
 
