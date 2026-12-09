@@ -1,6 +1,7 @@
 import { ChartDataRow, ChartSettings, ChartType, ChartTypeId } from '../types';
 import { CHART_TYPES, SAMPLE_DATA, chartInfo, suggestChart } from './chartTypes';
 import { cleanNumber, formatPlain } from './format';
+import { dataSeriesCount, isMultiSeries } from './series';
 
 /**
  * How well a chart type suits the data.
@@ -20,6 +21,7 @@ export interface Fit {
 
 const total = (data: ChartDataRow[]) => cleanNumber(data.reduce((a, r) => a + r.value, 0));
 const hasNegative = (data: ChartDataRow[]) => data.some(r => r.value < 0);
+const anyNegative = (data: ChartDataRow[]) => data.some(r => r.value < 0 || (r.more || []).some(v => v < 0));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 const overMax = (id: ChartTypeId, n: number): Fit | null => {
@@ -62,8 +64,19 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
     if (data.length < 3) return { level: 'caution', reason: 'A line chart needs at least three points to show a trend.' };
     return null;
   },
-  bullet: () => null,
-  grouped: () => null,
+  bullet: data => {
+    if (anyNegative(data)) return { level: 'blocked', reason: 'Some values are negative, and bars can’t show negative values yet.' };
+    if (dataSeriesCount(data) < 2) return { level: 'caution', reason: 'A bullet chart compares two values per category. Add the comparison values in the data step.' };
+    if (dataSeriesCount(data) > 2) return { level: 'caution', reason: `Your data has ${dataSeriesCount(data)} values per category. A bullet chart shows the first two; a grouped bar chart shows up to 3.` };
+    return overMax('bullet', data.length);
+  },
+  grouped: data => {
+    if (anyNegative(data)) return { level: 'blocked', reason: 'Some values are negative, and bars can’t show negative values yet.' };
+    const series = dataSeriesCount(data);
+    if (series < 2) return { level: 'caution', reason: 'A grouped bar chart compares 2 or 3 values per group. With one, a varied width bar chart is clearer.' };
+    if (series > 3) return { level: 'caution', reason: `The guidelines recommend at most 3 bars per group; you have ${series}. Only the first 3 are shown.` };
+    return overMax('grouped', data.length);
+  },
   bubble: () => null,
 };
 
@@ -81,11 +94,12 @@ export const assessAll = (s: ChartSettings): Record<ChartTypeId, Fit> => {
     return out;
   }
   const suggestion = suggestChart(s.data);
-  const multi = s.data.some(r => (r.more || []).length > 0) && (s.seriesNames?.length || 1) > 1;
+  const multi = dataSeriesCount(s.data) > 1;
   ids.forEach(id => {
     const problem = RULES[id](s.data);
+    const single = id !== 'bubble' && !isMultiSeries(id);
     if (problem) out[id] = problem;
-    else if (multi && id !== 'line') out[id] = { level: 'caution', reason: 'Your data has more than one series. This chart shows only the first.' };
+    else if (multi && single) out[id] = { level: 'caution', reason: 'Your data has more than one value per row. This chart shows only the first.' };
     else out[id] = { level: 'works' };
   });
   // Mark the suggestion, falling back to a type that's ready now.
@@ -101,7 +115,7 @@ export const assessCurrent = (s: ChartSettings): Fit => assessAll(s)[s.chartType
 /** Best ready-to-use chart type for the data, other than the current one. */
 export const bestAlternative = (s: ChartSettings): ChartType | null => {
   const fits = assessAll(s);
-  const ready: ChartType[] = ['bar', 'stacked', 'donut'];
+  const ready: ChartType[] = ['bar', 'bullet', 'grouped', 'stacked', 'donut', 'line'];
   const order: FitLevel[] = ['suggested', 'works'];
   for (const lvl of order) {
     const hit = ready.find(id => id !== s.chartType && fits[id].level === lvl);

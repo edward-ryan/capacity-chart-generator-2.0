@@ -84,14 +84,16 @@ export const parseTable = (text: string): ImportResult => {
   return result;
 };
 
-export const describeImport = (r: ImportResult, multiSeries = false): string[] => {
+/** Import summary. maxSeries is how many value columns the current chart type shows. */
+export const describeImport = (r: ImportResult, maxSeries = 1): string[] => {
+  const multiSeries = maxSeries > 1;
   const msgs: string[] = [];
   msgs.push(`Imported ${r.rows.length} row${r.rows.length === 1 ? '' : 's'}.`);
-  if (r.headerSkipped) msgs.push(multiSeries && r.seriesCount > 1 ? 'The first row was used as line names.' : 'The first row looked like a header, so it was skipped.');
+  if (r.headerSkipped) msgs.push(multiSeries && r.seriesCount > 1 ? 'The first row was used as series names.' : 'The first row looked like a header, so it was skipped.');
   r.skipped.slice(0, 5).forEach(s => msgs.push(`Line ${s.line} skipped: ${s.reason}.`));
   if (r.skipped.length > 5) msgs.push(`${r.skipped.length - 5} more lines skipped.`);
-  if (r.extraColumns && !multiSeries) msgs.push('Only the first value column was used. A line chart can show up to 5 columns.');
+  if (r.extraColumns && !multiSeries) msgs.push('Only the first value column was used. Bullet, grouped bar and line charts can show more columns.');
   if (multiSeries && r.zeroedCells) msgs.push(`${r.zeroedCells} empty or non-number cell${r.zeroedCells > 1 ? 's were' : ' was'} set to 0. Check the data grid.`);
-  if (multiSeries && r.seriesCount > 1) msgs.push(`Found ${Math.min(r.seriesCount, 5)} series${r.seriesCount > 5 ? ' (only the first 5 are used)' : ''}.`);
+  if (multiSeries && r.seriesCount > 1) msgs.push(`Found ${r.seriesCount} series${r.seriesCount > maxSeries ? ` (this chart shows the first ${maxSeries})` : ''}.`);
   return msgs;
 };

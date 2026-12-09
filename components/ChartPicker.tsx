@@ -30,8 +30,12 @@ export const ChartThumb = ({ id, tone = 'dark', height = 56 }: { id: ChartTypeId
         return <circle key={`${r}${c}`} cx={64 + c * 23} cy={8 + r * 12} r={Math.min(rad, 6)} fill={c === 4 ? L : D} />;
       }))}</svg>;
     case 'grouped':
-      return <svg {...common}>{[60, 130].map((x, g) => (
-        <g key={x}><rect x={x} y={[22, 14][g]} width="10" height={[42, 50][g]} fill={D} /><rect x={x + 13} y={[8, 26][g]} width="10" height={[56, 38][g]} fill={L} /><rect x={x + 26} y={[30, 44][g]} width="10" height={[34, 20][g]} fill="none" stroke={D} strokeWidth="1.5" /></g>
+      return <svg {...common}>{[0, 1].map(g => (
+        <g key={g}>
+          {Array.from({ length: [18, 12][g] }, (_, j) => <rect key={j} x={40 + j * 7} y={4 + g * 32} width="2" height="7" fill={D} />)}
+          <rect x="40" y={14 + g * 32} width={[90, 120][g]} height="7" fill={D} />
+          <rect x="40" y={24 + g * 32} width={[110, 70][g]} height="7" fill={L} />
+        </g>
       ))}</svg>;
     case 'line':
       return <svg {...common}><path d="M2 48L46 18L90 34L134 12L178 28L218 8" stroke={L} strokeWidth="3" fill="none" /><path d="M2 58L46 42L90 48L134 36L178 44L218 34" stroke={D} strokeWidth="3" fill="none" /></svg>;

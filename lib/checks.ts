@@ -6,6 +6,7 @@ import { createMockP5, TextRecord } from './draw/mockP5';
 import { short } from './draw/common';
 import { assessCurrent } from './chartFit';
 import { chartInfo } from './chartTypes';
+import { isMultiSeries, seriesCount, seriesValue } from './series';
 
 type Pt = [number, number];
 
@@ -38,7 +39,7 @@ const dataChecks = (s: ChartSettings): CheckIssue[] => {
     issues.push({ id: 'no-data', severity: 'error', message: 'There’s no data yet.', fix: 'Add rows, paste from a spreadsheet or import a CSV.', step: 'data' });
     return issues;
   }
-  if (data.some(d => d.value < 0)) {
+  if (data.some(d => d.value < 0 || (isMultiSeries(s.chartType) && (d.more || []).some(v => v < 0)))) {
     issues.push({ id: 'negative', severity: 'error', message: 'Some values are negative. This chart can’t show negative values, so they’re drawn as 0.', fix: 'Check the values in the data step.', step: 'data' });
   }
   if (data.some(d => !d.label.trim())) {
@@ -59,6 +60,10 @@ const dataChecks = (s: ChartSettings): CheckIssue[] => {
     const v = data[0].value;
     if (v > 100 || v < 0) issues.push({ id: 'donut-range', severity: 'error', message: `A donut shows a value out of 100%, but this one is ${formatPlain(v)}%.`, fix: 'Check the value.', step: 'data' });
     if (data.length > 1) issues.push({ id: 'donut-rows', severity: 'warning', message: `A donut shows only the first row. The other ${data.length - 1} are kept in case you switch chart type.`, step: 'data' });
+  }
+  if (s.chartType === 'bullet' || s.chartType === 'grouped') {
+    const count = s.chartType === 'bullet' ? 2 : Math.min(3, seriesCount(s));
+    if (data.every(d => Array.from({ length: count }, (_, j) => seriesValue(d, j)).every(v => v === 0))) issues.push({ id: 'all-zero', severity: 'warning', message: 'All values are 0.', step: 'data' });
   }
   if (s.chartType === 'bar') {
     if (data.every(d => d.value === 0)) issues.push({ id: 'all-zero', severity: 'warning', message: 'All values are 0.', step: 'data' });
@@ -89,7 +94,7 @@ export const runChecks = (s: ChartSettings): CheckIssue[] => {
   const notes = new Map<string, CheckIssue>();
   drawChart(p, s, (message, opts) => {
     const id = 'adj-' + (opts?.key || message);
-    if (!notes.has(id)) notes.set(id, { id, severity: 'adjusted', message, fix: opts?.fix, step: opts?.step });
+    if (!notes.has(id)) notes.set(id, { id, severity: opts?.severity ?? 'adjusted', message, fix: opts?.fix, step: opts?.step });
   });
 
   const texts: TextRecord[] = p.records.texts;

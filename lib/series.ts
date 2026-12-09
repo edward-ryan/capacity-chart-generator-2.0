@@ -1,6 +1,15 @@
-import { ChartDataRow, ChartSettings } from '../types';
+import { ChartDataRow, ChartSettings, ChartType } from '../types';
 
 export const MAX_SERIES = 5;
+
+/** Chart types with more than one value per row. */
+export const isMultiSeries = (t: ChartType) => t === 'line' || t === 'bullet' || t === 'grouped';
+
+/** The star picks a series (line, grouped) rather than a row (bar, stacked, bullet). */
+export const highlightsSeries = (t: ChartType) => t === 'line' || t === 'grouped';
+
+/** How many series each chart type shows. Bullet is always main + comparison. */
+export const maxSeriesFor = (t: ChartType) => (t === 'line' ? MAX_SERIES : t === 'grouped' ? 3 : t === 'bullet' ? 2 : 1);
 
 /** Highlight colors for the line chart, all at least 3:1 against white. */
 export const LINE_HIGHLIGHTS = [
@@ -10,13 +19,20 @@ export const LINE_HIGHLIGHTS = [
 ];
 
 export const seriesCount = (s: ChartSettings) =>
-  Math.max(1, Math.min(MAX_SERIES, s.seriesNames?.length || 1));
+  s.chartType === 'bullet' ? 2 : Math.max(1, Math.min(MAX_SERIES, s.seriesNames?.length || 1));
+
+/** The chosen highlight color, if it's one of the allowed ones; blue otherwise. */
+export const highlightColor = (s: ChartSettings) =>
+  LINE_HIGHLIGHTS.some(c => c.hex === s.lineHighlightColor) ? s.lineHighlightColor! : LINE_HIGHLIGHTS[0].hex;
+
+/** Number of series actually in the data (1 + the longest `more`). */
+export const dataSeriesCount = (data: ChartDataRow[]) => 1 + Math.max(0, ...data.map(r => r.more?.length ?? 0));
 
 export const seriesValue = (row: ChartDataRow, j: number): number =>
   j === 0 ? row.value : row.more?.[j - 1] ?? 0;
 
 export const seriesName = (s: ChartSettings, j: number) =>
-  s.seriesNames?.[j]?.trim() || `Series ${j + 1}`;
+  s.seriesNames?.[j]?.trim() || (s.chartType === 'bullet' ? ['Main', 'Comparison'][j] : `Series ${j + 1}`) || `Series ${j + 1}`;
 
 /** Returns a copy of the row with series j set. */
 export const withSeriesValue = (row: ChartDataRow, j: number, v: number): ChartDataRow => {

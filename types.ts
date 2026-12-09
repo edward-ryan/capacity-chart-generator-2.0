@@ -2,17 +2,17 @@ export interface ChartDataRow {
   label: string;
   /** First (or only) series. */
   value: number;
-  /** Series 2–5 for charts with more than one series (line chart). */
+  /** Series 2–5 for charts with more than one series (line, bullet, grouped). */
   more?: number[];
 }
 
 export type CanvasType = 'square' | 'vertical' | 'wide' | 'custom';
 
 /** Chart types that can be drawn today. New types are added here as they are built. */
-export type ChartType = 'bar' | 'donut' | 'stacked' | 'line';
+export type ChartType = 'bar' | 'donut' | 'stacked' | 'line' | 'bullet' | 'grouped';
 
 /** Every chart type shown in the picker, including ones still being built. */
-export type ChartTypeId = ChartType | 'bullet' | 'grouped' | 'bubble';
+export type ChartTypeId = ChartType | 'bubble';
 
 export type StepId = 'chart' | 'data' | 'text' | 'style' | 'export';
 
@@ -45,10 +45,10 @@ export interface ChartSettings {
   // Bar specific
   unitType?: 'none' | 'dollar' | 'percent';
   abbreviateNumbers?: boolean;
-  // Line specific
+  // Line, bullet and grouped
   /** Series names, shown in the legend. One per series, up to 5. */
   seriesNames?: string[];
-  /** Color of the highlighted (starred) line. Limited to colors with good contrast on white. */
+  /** Color of the starred line, row or series. Limited to colors with good contrast on white. */
   lineHighlightColor?: string;
   // Donut specific
   innerRadius?: number;

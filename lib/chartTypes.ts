@@ -1,4 +1,5 @@
 import { ChartDataRow, ChartSettings, ChartType, ChartTypeId } from '../types';
+import { dataSeriesCount, highlightsSeries, isMultiSeries, maxSeriesFor } from './series';
 
 export interface ChartTypeInfo {
   id: ChartTypeId;
@@ -28,15 +29,15 @@ export const CHART_GROUPS: { id: ChartTypeInfo['group']; label: string; descript
 /**
  * Picker registry, matching the Capacity data viz guidelines (Feb 2026).
  * To add a new chart type: add it to ChartType in types.ts, add a draw
- * function in lib/draw, and set available: true here.
+ * function in lib/draw, add a fit rule in chartFit.ts, and set available: true here.
  */
 export const CHART_TYPES: ChartTypeInfo[] = [
   { id: 'donut', name: 'Donut Chart', group: 'whole', tag: 'A single percentage', use: 'Highlight one key percentage out of 100%.', example: 'A single highlight number, like adoption rate.', max: { count: 1, noun: 'value' }, available: true, percentOnly: true },
   { id: 'stacked', name: 'Horizontal Stacked Bar Chart', group: 'whole', tag: 'Percentages adding up to 100%', use: 'Show the share of each category in one bar.', example: 'Single-select survey results that add up to 100%, like attitudes towards AI.', max: { count: 10, noun: 'category' }, available: true, percentOnly: true },
   { id: 'bar', name: 'Varied Width Bar Chart', group: 'compare', tag: '1 dimension', use: 'Compare categories and emphasize one.', example: 'Engagement rates for different social media formats.', max: { count: 10, noun: 'bar' }, available: true },
-  { id: 'bullet', name: 'Bullet Chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: false },
+  { id: 'bullet', name: 'Bullet Chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: true },
   { id: 'bubble', name: 'Bubble Matrix Chart', group: 'compare', tag: '3+ dimensions', use: 'Compare categories across many dimensions at once.', example: 'Most common sources of event awareness, by age group.', max: { count: 10, noun: 'row' }, available: false },
-  { id: 'grouped', name: 'Grouped Bar Chart', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare a few values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: false },
+  { id: 'grouped', name: 'Grouped Bar Chart', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare 2 or 3 values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: true },
   { id: 'line', name: 'Line Chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time, with up to 5 lines.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 5, noun: 'line' }, available: true },
 ];
 
@@ -74,9 +75,47 @@ export const SAMPLE_DATA: Record<ChartType, ChartDataRow[]> = {
     { label: 'Jul 26', value: 120000, more: [62000] },
     { label: 'Aug 26', value: 81000, more: [49000] },
   ],
+  bullet: [
+    { label: 'Training', value: 65, more: [62] },
+    { label: 'Resources', value: 63, more: [41] },
+    { label: 'Fear or Mistrust', value: 51, more: [35] },
+    { label: 'Lack of Awareness', value: 48, more: [52] },
+    { label: 'Lack of Strategy', value: 48, more: [41] },
+    { label: 'Budget', value: 47, more: [41] },
+    { label: 'Unknown risks', value: 40, more: [24] },
+  ],
+  grouped: [
+    { label: 'Training', value: 85, more: [46, 53] },
+    { label: 'Resources', value: 39, more: [22, 53] },
+    { label: 'Fear or Mistrust', value: 62, more: [19, 13] },
+    { label: 'Budget', value: 59, more: [50, 36] },
+    { label: 'Unknown risks', value: 49, more: [19, 36] },
+  ],
 };
 
-export const SAMPLE_HIGHLIGHT: Record<ChartType, number> = { bar: 3, donut: 0, stacked: 3, line: 0 };
+/** Series names that go with each type's sample data. */
+const SAMPLE_SERIES: Partial<Record<ChartType, string[]>> = {
+  line: ['Mobile', 'Desktop'],
+  bullet: ['Arts sector', 'General marketing sector'],
+  grouped: ['General marketing sector', 'Arts sector', 'Exhibits'],
+};
+
+/** Title, caption and axis text that go with each type's sample data. */
+const SAMPLE_TEXT: Partial<Record<ChartType, Partial<ChartSettings>>> = {
+  line: { title: 'MOBILE CARRIES THE MAJORITY OF SESSIONS', caption: 'Monthly sessions by device, sample data', showCaption: true },
+  bullet: {
+    title: 'BARRIERS TO AI ADOPTION', showCaption: true, unitType: 'percent',
+    caption: 'Compared to marketing at large, the arts sector is uniquely concerned about lack of AI resources, fear or mistrust, and unknown risk.',
+    source: 'The State of AI & the Arts 2025', xAxisLabel: '% respondents who consider AI a barrier', showXAxisLabel: true, yAxisLabelMode: 'continuous',
+  },
+  grouped: {
+    title: 'BARRIERS TO AI ADOPTION', showCaption: true, unitType: 'percent',
+    caption: 'Compared to marketing at large, the arts sector is uniquely concerned about lack of AI resources, fear or mistrust, and unknown risk.',
+    source: 'The State of AI & the Arts 2025', xAxisLabel: '% respondents who consider each a barrier', showXAxisLabel: true, yAxisLabelMode: 'continuous',
+  },
+};
+
+export const SAMPLE_HIGHLIGHT: Record<ChartType, number> = { bar: 3, donut: 0, stacked: 3, line: 0, bullet: 0, grouped: 2 };
 
 export const DEFAULT_SETTINGS: ChartSettings = {
   chartType: 'bar',
@@ -119,12 +158,10 @@ export const settingsForNewChart = (type: ChartType, withSample: boolean): Chart
   highlightedIndex: withSample ? SAMPLE_HIGHLIGHT[type] : -1,
   useHighlightColor: type === 'stacked',
   showCaption: type !== 'donut' && type !== 'stacked',
-  ...(type === 'line' ? {
-    title: 'MOBILE CARRIES THE MAJORITY OF SESSIONS',
-    caption: 'Monthly sessions by device, sample data',
-    showCaption: true,
-    seriesNames: withSample ? ['Mobile', 'Desktop'] : ['Series 1'],
-    highlightedIndex: 0,
+  ...(withSample ? SAMPLE_TEXT[type] : {}),
+  ...(isMultiSeries(type) ? {
+    seriesNames: withSample ? [...SAMPLE_SERIES[type]!] : type === 'bullet' ? ['Main', 'Comparison'] : ['Series 1'],
+    highlightedIndex: withSample ? SAMPLE_HIGHLIGHT[type] : highlightsSeries(type) ? 0 : -1,
   } : {}),
 });
 
@@ -143,11 +180,36 @@ export const switchChartType = (s: ChartSettings, type: ChartType): Partial<Char
       chartType: type,
       data: SAMPLE_DATA[type].map(r => ({ ...r })),
       highlightedIndex: SAMPLE_HIGHLIGHT[type],
-      ...(type === 'line' ? { seriesNames: ['Mobile', 'Desktop'] } : {}),
+      ...(SAMPLE_SERIES[type] ? { seriesNames: [...SAMPLE_SERIES[type]!] } : {}),
+      ...(sameText(s, SAMPLE_TEXT[s.chartType]) ? sampleText(type) : {}),
     };
   }
-  if (type === 'line') return { chartType: type, highlightedIndex: 0 };
-  return { chartType: type };
+  const patch: Partial<ChartSettings> = { chartType: type };
+  // The star means a series on line and grouped charts, and a row everywhere else.
+  if (highlightsSeries(type) !== highlightsSeries(s.chartType)) patch.highlightedIndex = highlightsSeries(type) ? 0 : -1;
+  if (isMultiSeries(type)) {
+    // Name every series in the data (bullet always has two).
+    const want = type === 'bullet' ? 2 : Math.min(maxSeriesFor(type), Math.max(s.seriesNames?.length || 1, dataSeriesCount(s.data)));
+    const names = [...(s.seriesNames || [])].slice(0, want);
+    while (names.length < want) names.push(type === 'bullet' ? ['Main', 'Comparison'][names.length] : `Series ${names.length + 1}`);
+    if (names.join('|') !== (s.seriesNames || []).join('|')) patch.seriesNames = names;
+    if (highlightsSeries(type)) patch.highlightedIndex = Math.min(Math.max(0, patch.highlightedIndex ?? s.highlightedIndex ?? 0), names.length - 1);
+  }
+  return patch;
+};
+
+/** Sample text for a type, with the default for every field another type's sample may have set. */
+const sampleText = (type: ChartType): Partial<ChartSettings> => {
+  const keys = ['title', 'caption', 'source', 'xAxisLabel', 'showXAxisLabel', 'unitType', 'yAxisLabelMode'] as const;
+  const out: Partial<ChartSettings> = {};
+  keys.forEach(key => { (out as any)[key] = DEFAULT_SETTINGS[key]; });
+  return { ...out, ...(SAMPLE_TEXT[type] || {}) };
+};
+
+/** True while the title and caption are still the sample ones (or the defaults), so they can follow the sample data. */
+const sameText = (s: ChartSettings, sample?: Partial<ChartSettings>) => {
+  const ref = { ...DEFAULT_SETTINGS, ...(sample || {}) };
+  return s.title === ref.title && s.caption === ref.caption;
 };
 
 export const CANVAS_PRESETS: { id: Exclude<ChartSettings['canvasType'], 'custom'>; label: string; w: number; h: number }[] = [
@@ -178,6 +240,13 @@ export const suggestChart = (data: ChartDataRow[]): { id: ChartTypeId; fallback:
     /\b(19|20)\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bq[1-4]\b|^\d{1,2}[/-]\d{1,2}/i.test(r.label)).length >= data.length * 0.7;
   if (looksLikeDates) {
     return { id: 'line', fallback: 'line', reason: 'Your labels look like dates, so a line chart is suggested.' };
+  }
+  const series = dataSeriesCount(data);
+  if (series === 2) {
+    return { id: 'bullet', fallback: 'bullet', reason: 'You have two values for each category, so a bullet chart is suggested.' };
+  }
+  if (series >= 3) {
+    return { id: 'grouped', fallback: 'grouped', reason: `You have ${series} values for each category, so a grouped bar chart is suggested.` };
   }
   if (data.length === 1 && data[0].value >= 0 && data[0].value <= 100) {
     return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut chart is suggested.' };

@@ -1,7 +1,8 @@
 import { ChartSettings, StepId } from '../../types';
 import { getCanvasDimensions } from '../chartTypes';
 
-export type Note = (message: string, opts?: { step?: StepId; fix?: string; key?: string }) => void;
+/** Reports something the draw code noticed. Defaults to an automatic adjustment; 'error' marks a layout that can't work. */
+export type Note = (message: string, opts?: { step?: StepId; fix?: string; key?: string; severity?: 'adjusted' | 'warning' | 'error' }) => void;
 
 /** Everything a chart's draw function needs. Sizes are scaled by k so smaller canvases stay in proportion. */
 export interface DrawCtx {

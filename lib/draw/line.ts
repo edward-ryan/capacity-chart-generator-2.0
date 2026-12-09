@@ -1,5 +1,5 @@
 import { cleanNumber, formatValue } from '../format';
-import { LINE_HIGHLIGHTS, seriesCount, seriesName, seriesValue } from '../series';
+import { highlightColor, seriesCount, seriesName, seriesValue } from '../series';
 import { DrawCtx, setFont, wrapText, ellipsize, short } from './common';
 import { drawMeta } from './meta';
 import { niceStep } from './bar';
@@ -43,7 +43,7 @@ export const drawLine = (ctx: DrawCtx) => {
 
   const count = seriesCount(s);
   const highlighted = Math.min(Math.max(0, s.highlightedIndex ?? 0), count - 1);
-  const hi = LINE_HIGHLIGHTS.some(c => c.hex === s.lineHighlightColor) ? s.lineHighlightColor! : LINE_HIGHLIGHTS[0].hex;
+  const hi = highlightColor(s);
   const styles = lineStyles(count, highlighted, hi);
   const unitType = s.unitType ?? 'none';
   const fmt = (v: number) => formatValue(v, unitType, s.abbreviateNumbers !== false);

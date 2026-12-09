@@ -21,12 +21,12 @@ npm run dev
 | `components/steps.tsx` | The five step panels |
 | `components/ChartPreview.tsx` | p5 canvas preview and PNG / SVG / ZIP / chart file downloads |
 | `lib/chartTypes.ts` | Chart type list, defaults, canvas presets, chart suggestion |
-| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts`, `line.ts` draw each chart |
+| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts`, `line.ts` and `hbar.ts` (bullet and grouped bar) draw each chart |
 | `lib/draw/mockP5.ts` | Renders the same drawing code to SVG and records where text lands |
 | `lib/chartFit.ts` | Which chart types suit the data. Each type has a rule that returns suggested, works, caution (allowed, with a note) or blocked (would mislead) |
 | `lib/checks.ts` | Layout and data checks (text off the canvas, overlapping text, text on bars, totals) |
 | `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
-| `lib/series.ts` | Multi-series data (line chart): up to 5 series, names, highlight colors |
+| `lib/series.ts` | Multi-series data (line, bullet, grouped): series per type, names, highlight colors |
 | `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
 
 ## Adding a chart type
@@ -50,3 +50,12 @@ Opening the site with `?test` in the URL exposes `window.__chartgen.load(setting
 - Same title, caption, source, margins and Y-axis treatment as the other charts, with light rule lines.
 - X labels thin out so they never overlap, always keeping the first and last.
 - Data: `value` is the first series, `more` holds series 2–5, `seriesNames` names them. CSV and paste import read every value column and use a header row as line names.
+
+## Bullet and grouped bar chart rules
+
+- Horizontal bars: categories on the left, value axis along the bottom with ticks (longer where numbered). Same title, caption, source, margins and axis type as the other charts.
+- Always on white with black bars. The starred row (bullet) or series (grouped) uses the highlight color: blue by default, red or purple.
+- Bullet: each row has a main value (solid bar) and a comparison (hatched ticks behind it). Up to 12 rows.
+- Grouped: 2 or 3 bars per group, up to 6 groups. Starred series in the highlight color, then hatched black, then solid black.
+- Percent axes run 0–100% once the top value passes 50%.
+- Category labels shrink before breaking a word, wrap to 2 lines, and are shortened (with a note) only as a last resort. If rows are too close for even one line, the layout check reports an error.

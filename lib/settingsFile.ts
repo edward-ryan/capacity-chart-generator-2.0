@@ -1,6 +1,7 @@
 import { ChartDataRow, ChartSettings } from '../types';
 import { DEFAULT_SETTINGS, CUSTOM_MAX, CUSTOM_MIN } from './chartTypes';
 import { parseLooseNumber } from './format';
+import { highlightsSeries } from './series';
 
 export const FILE_VERSION = 2;
 
@@ -13,7 +14,7 @@ export interface LoadResult {
   notes: string[];
 }
 
-const KNOWN_CHART_TYPES = ['bar', 'donut', 'stacked', 'line'];
+const KNOWN_CHART_TYPES = ['bar', 'donut', 'stacked', 'line', 'bullet', 'grouped'];
 
 /**
  * Validates a chart file before it touches the app. Accepts 2.0 files and
@@ -73,7 +74,7 @@ export const parseSettingsFile = (text: string): LoadResult => {
   out.yAxisDensity = Math.min(2, Math.max(0, Math.round(out.yAxisDensity)));
   out.customWidth = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, out.customWidth || 1500));
   out.customHeight = Math.min(CUSTOM_MAX, Math.max(CUSTOM_MIN, out.customHeight || 1500));
-  if (out.chartType !== 'line' && out.highlightedIndex !== undefined && (out.highlightedIndex >= data.length)) out.highlightedIndex = -1;
+  if (!highlightsSeries(out.chartType) && out.highlightedIndex !== undefined && (out.highlightedIndex >= data.length)) out.highlightedIndex = -1;
   out.seriesNames = Array.isArray(raw.seriesNames) ? raw.seriesNames.slice(0, 5).map((n: any) => String(n ?? '')) : DEFAULT_SETTINGS.seriesNames;
   if (!out.seriesNames!.length) out.seriesNames = ['Series 1'];
   if (!/^#[0-9a-f]{6}$/i.test(out.lineHighlightColor || '')) out.lineHighlightColor = DEFAULT_SETTINGS.lineHighlightColor;
