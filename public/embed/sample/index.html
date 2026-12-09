@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Pulse 2026 — sample report page</title>
+<meta name="description" content="A sample report page showing a Capacity chart placed with the capacity-chart tag. Sample data and placeholder text.">
+<script src="../capacity-chart.js"></script>
+<style>
+  :root {
+    --navy: #130831; --lilac: #C1BBD8; --paper: #F6F4EF; --ink: #130831;
+    --muted: #5b5670; --rule: #d9d5e6; --hi: #1360F9;
+    --col: 680px; --wide: 1180px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 'Basel Grotesk', system-ui, sans-serif; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .mono { font-family: 'Basel Grotesk Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .wrap { max-width: var(--wide); margin: 0 auto; padding: 0 24px; }
+  .col { max-width: var(--col); }
+
+  .notice { background: var(--ink); color: var(--lilac); text-align: center; padding: 8px 16px; }
+
+  header.mast { background: var(--navy); color: #fff; }
+  .mast-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid rgba(193,187,216,.25); gap: 16px; flex-wrap: wrap; }
+  .mast-bar .brand { font: 500 22px/1 'Basel Classic', Georgia, serif; letter-spacing: -.01em; }
+  .mast-bar nav { display: flex; gap: 24px; color: var(--lilac); }
+  .hero { padding: 88px 0 96px; display: grid; grid-template-columns: 1fr; gap: 32px; }
+  .hero .eyebrow { color: var(--lilac); }
+  .hero h1 { font: 500 clamp(44px, 7vw, 92px)/.98 'Basel Classic', Georgia, serif; letter-spacing: -.02em; margin: 0; max-width: 14ch; }
+  .hero .dek { font-size: clamp(19px, 2.2vw, 24px); line-height: 1.45; color: #e7e3f2; max-width: 34ch; margin: 0; }
+  .byline { display: flex; gap: 24px; flex-wrap: wrap; color: var(--lilac); }
+
+  main { padding: 72px 0 24px; }
+  .body-grid { display: grid; grid-template-columns: minmax(0, var(--col)) 280px; gap: 64px; justify-content: space-between; }
+  .prose p { margin: 0 0 1.1em; }
+  .prose p:first-child::first-line { font-weight: 400; }
+  .prose h2 { font: 500 30px/1.15 'Basel Classic', Georgia, serif; margin: 1.8em 0 .6em; letter-spacing: -.01em; }
+
+  aside.stats { border-top: 2px solid var(--ink); padding-top: 16px; align-self: start; position: sticky; top: 24px; }
+  .stat { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .stat b { display: block; font: 500 56px/1 'Basel Classic', Georgia, serif; letter-spacing: -.02em; }
+  .stat b.hi { color: var(--hi); }
+  .stat span { display: block; margin-top: 8px; font-size: 15px; line-height: 1.4; color: var(--muted); }
+
+  figure.band { margin: 64px 0; background: var(--lilac); padding: 48px 0 40px; }
+  figure.band .label { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  figure.band capacity-chart { width: 100%; }
+  figure.band figcaption { margin-top: 20px; display: grid; grid-template-columns: minmax(0, var(--col)) auto; gap: 24px; justify-content: space-between; align-items: start; }
+  figure.band figcaption p { margin: 0; font-size: 16px; line-height: 1.5; }
+  details { font-size: 15px; }
+  details summary { cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 12px; min-width: 280px; }
+  th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid rgba(19,8,49,.2); font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; padding-right: 0; }
+  tr.hi td { color: var(--hi); }
+
+  .method { background: #fff; border: 1px solid var(--rule); padding: 24px 28px; margin: 48px 0 0; }
+  .method h3 { margin: 0 0 8px; font-size: 18px; font-weight: 400; }
+  .method p { margin: 0; color: var(--muted); font-size: 16px; }
+
+  .embed-note { margin: 80px 0 0; padding: 40px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 48px; }
+  .embed-note h2 { font: 500 26px/1.15 'Basel Classic', Georgia, serif; margin: 8px 0 0; }
+  .embed-note p { margin: 0 0 16px; font-size: 16px; color: var(--muted); }
+  pre { margin: 0 0 16px; background: var(--navy); color: #e7e3f2; padding: 18px 20px; overflow-x: auto; font: 13px/1.6 'Basel Grotesk Mono', ui-monospace, monospace; }
+
+  footer { background: var(--navy); color: var(--lilac); padding: 40px 0; margin-top: 40px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .body-grid, .embed-note { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    aside.stats { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); column-gap: 24px; }
+    figure.band figcaption { grid-template-columns: 1fr; }
+    .hero { padding: 56px 0 64px; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 17px; }
+    .wrap { padding: 0 16px; }
+    .mast-bar nav { display: none; }
+    figure.band { padding: 32px 0 28px; }
+  }
+</style>
+</head>
+<body>
+  <div class="notice mono">Sample page · sample data and placeholder text · for testing the chart tag</div>
+
+  <header class="mast">
+    <div class="wrap">
+      <div class="mast-bar">
+        <span class="brand">Staff Pulse</span>
+        <nav class="mono" aria-label="Sections"><span>Findings</span><span>Method</span><span>Data</span></nav>
+      </div>
+      <div class="hero">
+        <span class="eyebrow mono">2026 survey · Working with AI</span>
+        <h1>Most staff say AI is making the work easier</h1>
+        <p class="dek">Just over half agree that AI tools make their job easier. One in five haven't made up their mind.</p>
+        <div class="byline mono"><span>Sample report</span><span>December 2026</span><span>4 min read</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap body-grid">
+      <article class="prose">
+        <p>This page is a stand-in for a Capacity report. The chart below isn't an image: it's drawn in the browser from a small chart spec file, with the same renderer and fonts as ChartGen. Change the spec and the chart on the page changes with it.</p>
+        <p>In this sample, staff were asked whether AI tools make their job easier. Answers ran on a five-point scale from strongly agree to strongly disagree, and the chart keeps them in that order so the scale reads from one end to the other.</p>
+        <h2>Agreement outweighs doubt</h2>
+        <p>Combined, 54.6% agree or strongly agree, against 25.4% who disagree or strongly disagree. The largest single answer is "agree", at 31.2%, which the chart highlights.</p>
+        <p>The neutral group, 20.1%, is the one to watch. These are people who use the tools but haven't yet seen a clear change in their work. They're the likeliest to move either way as tools and training change.</p>
+      </article>
+
+      <aside class="stats" aria-label="Key figures">
+        <div class="stat"><b class="hi">54.6%</b><span>agree or strongly agree</span></div>
+        <div class="stat"><b>20.1%</b><span>neutral</span></div>
+        <div class="stat"><b>25.4%</b><span>disagree or strongly disagree</span></div>
+      </aside>
+    </div>
+
+    <figure class="band" aria-labelledby="fig1-label">
+      <div class="wrap">
+        <div class="label mono"><span id="fig1-label">Figure 1</span><span>Share of staff, by answer</span></div>
+        <capacity-chart spec="ai-job-easier.spec.json"></capacity-chart>
+        <figcaption>
+          <p>Answers to "AI makes my job easier", in scale order. Shares add up to 100.1% because each was rounded to one decimal place.</p>
+          <details>
+            <summary class="mono">Show the data</summary>
+            <table>
+              <thead><tr><th scope="col">Answer</th><th scope="col" class="num">Share</th></tr></thead>
+              <tbody>
+                <tr><td>Strongly agree</td><td class="num">23.4%</td></tr>
+                <tr class="hi"><td>Agree</td><td class="num">31.2%</td></tr>
+                <tr><td>Neutral</td><td class="num">20.1%</td></tr>
+                <tr><td>Disagree</td><td class="num">15.0%</td></tr>
+                <tr><td>Strongly disagree</td><td class="num">10.4%</td></tr>
+              </tbody>
+            </table>
+          </details>
+        </figcaption>
+      </div>
+    </figure>
+
+    <div class="wrap">
+      <div class="col prose">
+        <h2>What comes next</h2>
+        <p>Placeholder text. A real report would go on to the follow-up questions here: which tools people use, what they use them for, and what would help the neutral group decide.</p>
+        <div class="method">
+          <h3>About the data</h3>
+          <p>Sample data made up for testing. Not real survey results.</p>
+        </div>
+      </div>
+
+      <section class="embed-note" aria-labelledby="how-label">
+        <div>
+          <span class="mono">For site builders</span>
+          <h2 id="how-label">How this chart is placed</h2>
+        </div>
+        <div>
+          <p>One script on the page, then one tag per chart, pointing at a spec file exported from ChartGen (Export step → Download spec) or written by an AI tool set up with the Capacity instructions.</p>
+<pre>&lt;script src="https://&lt;chartgen-site&gt;/embed/capacity-chart.js"&gt;&lt;/script&gt;
+
+&lt;capacity-chart spec="ai-job-easier.spec.json"&gt;&lt;/capacity-chart&gt;</pre>
+          <p>The chart fills the width of its container and keeps its proportions. <a href="ai-job-easier.spec.json">View the spec file</a> · <a href="../">Chart tag test page</a></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap mono"><span>Staff Pulse · sample page</span><span>Chart drawn with &lt;capacity-chart&gt;</span></div>
+  </footer>
+</body>
+</html>
