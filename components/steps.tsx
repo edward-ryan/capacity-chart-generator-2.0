@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings, ChartType, ChartTypeId, CheckIssue, StepId } from '../types';
-import { Button, Field, Icon, Label, Section, Segmented, ShowToggle, inputCls } from './ui';
+import { Button, Field, Icon, Label, Section, Segmented, ShowToggle, StepIntro, inputCls } from './ui';
 import { ChartPicker } from './ChartPicker';
 import { chartInfo, suggestChart } from '../lib/chartTypes';
 import { describeImport, parseTable } from '../lib/csv';
@@ -29,14 +29,14 @@ const IssueList = ({ issues, onGo }: { issues: CheckIssue[]; onGo?: (step: StepI
   return (
     <ul className="space-y-2" aria-live="polite">
       {issues.map(i => (
-        <li key={i.id} className={`flex items-start gap-2 rounded border p-2.5 font-mono text-[11px] leading-snug ${style[i.severity].cls}`}>
+        <li key={i.id} className={`flex items-start gap-2 rounded border p-2.5 text-[14px] leading-[1.6] ${style[i.severity].cls}`}>
           <Icon name={style[i.severity].icon} className="!text-[16px] shrink-0" />
           <div className="flex-1 space-y-1">
             <p>{i.message}</p>
             {i.fix && <p className="opacity-75">{i.fix}</p>}
           </div>
           {onGo && i.step && (
-            <button type="button" onClick={() => onGo(i.step!)} className="shrink-0 underline underline-offset-2 opacity-80 hover:opacity-100 uppercase tracking-wider text-[10px]">
+            <button type="button" onClick={() => onGo(i.step!)} className="shrink-0 underline underline-offset-2 opacity-80 hover:opacity-100 uppercase tracking-[0.08em] text-[11px]">
               Fix
             </button>
           )}
@@ -57,7 +57,7 @@ const FitBanner: React.FC<{ s: ChartSettings } & FitActions> = ({ s, onSwitch, o
   if (fit.level !== 'blocked') return null;
   const alt = bestAlternative(s);
   return (
-    <div role="alert" className="rounded border border-red-900/60 bg-red-900/20 p-3 font-mono text-[11px] leading-snug text-red-200 space-y-2.5">
+    <div role="alert" className="rounded border border-red-900/60 bg-red-900/20 p-3 text-[14px] leading-[1.6] text-red-200 space-y-2.5">
       <p className="flex items-start gap-2">
         <Icon name="block" className="!text-[16px] shrink-0" />
         <span>This data doesn’t fit a {chartInfo(s.chartType).name.toLowerCase()}. {fit.reason}</span>
@@ -130,7 +130,7 @@ const LineDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, updat
   const valueW = 'flex-1 min-w-0';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="space-y-2">
         <Label>Lines ({count} of {MAX_SERIES})</Label>
         {names.map((name, j) => (
@@ -147,11 +147,11 @@ const LineDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, updat
           </div>
         ))}
         {count < MAX_SERIES && <Button onClick={addSeries}><Icon name="add" className="!text-[16px]" />Add line</Button>}
-        <p className="font-mono text-[11px] text-[#a1a1aa]">Star the line to highlight. It’s drawn in the highlight color, on top.</p>
+        <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">Star the line to highlight. It’s drawn in the highlight color, on top.</p>
       </div>
 
       <div className="space-y-2" role="table" aria-label="Chart data">
-        <div role="row" className="flex gap-1.5 items-center font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+        <div role="row" className="flex gap-1.5 items-center font-mono text-[11px] uppercase tracking-[0.08em] text-[#a1a1aa]">
           <span className="w-[88px] shrink-0 pl-1">Date</span>
           {names.map((n, j) => <span key={j} className={`${valueW} truncate text-right pr-1`} title={n}>{n || `Line ${j + 1}`}</span>)}
           <span className="w-[30px] shrink-0" />
@@ -167,10 +167,10 @@ const LineDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, updat
             </button>
           </div>
         ))}
-        <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-widest">
+        <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-[0.08em]">
           + Add row
         </button>
-        <p className="font-mono text-[11px] text-[#a1a1aa]">{rows.length} points. Labels can be months, years, dates or durations like 1:30.</p>
+        <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">{rows.length} points. Labels can be months, years, dates or durations like 1:30.</p>
       </div>
     </div>
   );
@@ -223,16 +223,11 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
   const stepIssues = issues.filter(i => i.step === 'data' && i.severity !== 'adjusted');
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <h2 className="text-[16px] font-mono font-normal">Add your data</h2>
-        <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
-          {isDonut ? 'A donut shows one value out of 100%.'
+    <div className="space-y-4">
+      <StepIntro step="Step 2 — Data" title="Add your data">{isDonut ? 'A donut shows one value out of 100%.'
             : s.chartType === 'stacked' ? 'Enter shares that add up to 100%.'
             : isLine ? 'Add a row for each date or period, and a column for each line.'
-            : 'Enter a label and value for each category. Star one to make it wider.'}
-        </p>
-      </div>
+            : 'Enter a label and value for each category. Star one to make it wider.'}</StepIntro>
 
       <div className="flex gap-2">
         <Button onClick={() => setPasteOpen(o => !o)} aria-expanded={pasteOpen}><Icon name="content_paste" className="!text-[16px]" />Paste</Button>
@@ -252,9 +247,9 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
       )}
 
       {importMsgs.length > 0 && (
-        <div role="status" className="rounded border border-[#3a3a40] bg-[#202023] p-2.5 font-mono text-[11px] text-[#c7c3dc] space-y-1">
+        <div role="status" className="rounded border border-[#3a3a40] bg-[#202023] p-2.5 text-[14px] leading-[1.6] text-[#c7c3dc] space-y-1">
           {importMsgs.map((m, i) => <p key={i}>{m}</p>)}
-          <button type="button" className="underline text-[10px] uppercase tracking-wider opacity-70" onClick={() => setImportMsgs([])}>Dismiss</button>
+          <button type="button" className="underline text-[11px] uppercase tracking-[0.08em] opacity-70" onClick={() => setImportMsgs([])}>Dismiss</button>
         </div>
       )}
 
@@ -302,25 +297,25 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
       </div>
 
       {!isDonut && (
-        <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-widest">
+        <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-[0.08em]">
           + Add row
         </button>
       )}
 
       {!isDonut && info.max && rows.length > 0 && (
-        <p className={`font-mono text-[11px] ${rows.length > info.max.count ? 'text-amber-300' : 'text-[#a1a1aa]'}`}>
+        <p className={`text-[14px] leading-[1.6] ${rows.length > info.max.count ? 'text-amber-300' : 'text-[#a1a1aa]'}`}>
           {rows.length} of {info.max.count} recommended {info.max.noun === 'category' ? 'categories' : `${info.max.noun}s`}
         </p>
       )}
 
       {s.chartType === 'stacked' && rows.length > 0 && (
-        <p className={`font-mono text-[12px] ${total > 100.0001 ? 'text-red-300' : total < 99.9999 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
+        <p className={`font-mono text-[11px] uppercase tracking-[0.08em] ${total > 100.0001 ? 'text-red-300' : total < 99.9999 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
           Total: {formatPlain(total)}% of 100%
         </p>
       )}
 
       {(isDonut ? rows.length > 0 : s.highlightedIndex !== undefined && s.highlightedIndex >= 0) && (
-        <label className="flex items-center gap-2 font-mono text-[11px] text-[#a1a1aa] uppercase tracking-wide cursor-pointer">
+        <label className="flex items-center gap-2 font-mono text-[11px] text-[#a1a1aa] uppercase tracking-[0.08em] cursor-pointer">
           <input type="checkbox" checked={s.useHighlightColor} onChange={() => update({ useHighlightColor: !s.useHighlightColor })} style={{ accentColor: '#BFB9DA' }} />
           {isDonut ? 'Use highlight color' : 'Use highlight color on the starred row'}
         </label>
@@ -336,15 +331,12 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
   const suggestion = sample ? null : suggestChart(s.data);
   const fits = assessAll(s);
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <h2 className="text-[16px] font-mono font-normal">What should this chart show?</h2>
-        <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
-          {sample ? 'You’re using sample data, so any chart works. Charts that don’t suit your own data will be marked once you add it.'
-            : suggestion ? suggestion.reason
-            : 'Add data first and a chart will be suggested.'}{' '}Your data is kept when you switch.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <StepIntro step="Step 1 — Chart" title="What should the chart show?">
+        {sample ? 'Pick the chart that fits your data. You can switch at any time and your data stays.'
+          : suggestion ? `${suggestion.reason} You can switch at any time and your data stays.`
+          : 'Add data and a chart will be suggested.'}
+      </StepIntro>
       <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
       <ChartPicker
         compact
@@ -359,11 +351,8 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
 
 // ── 3 Text ─────────────────────────────────────────────────────────────────
 export const TextStep: React.FC<StepProps> = ({ s, update, issues }) => (
-  <div className="space-y-5">
-    <div className="space-y-1.5">
-      <h2 className="text-[16px] font-mono font-normal">Add the words</h2>
-      <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">Text wraps to fit the canvas.</p>
-    </div>
+  <div className="space-y-4">
+    <StepIntro step="Step 3 — Text" title="Add the words">Text wraps to fit the canvas.</StepIntro>
     <IssueList issues={issues.filter(i => i.step === 'text')} />
     <Field label="Title" htmlFor="f-title" show={s.showTitle} onToggle={() => update({ showTitle: !s.showTitle })}>
       <textarea id="f-title" rows={2} className={`${inputCls} uppercase resize-none`} value={s.title} onChange={e => update({ title: e.target.value })} />
@@ -412,14 +401,12 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
   const inner = s.innerRadius ?? 300;
   const outer = s.outerRadius ?? 500;
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <h2 className="text-[16px] font-mono font-normal">Set the look</h2>
-      </div>
+    <div className="space-y-4">
+      <StepIntro step="Step 4 — Style" title="Set the look" />
       <IssueList issues={issues.filter(i => i.step === 'style')} />
       {s.chartType === 'line' ? (
         <Section title="Color">
-          <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">Line charts use a white background so every line keeps good contrast. Choose the color of the starred line.</p>
+          <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">Line charts use a white background so every line keeps good contrast. Choose the color of the starred line.</p>
           <div role="radiogroup" aria-label="Highlight line color" className="grid grid-cols-3 gap-2">
             {LINE_HIGHLIGHTS.map(c => {
               const sel = (s.lineHighlightColor || LINE_HIGHLIGHTS[0].hex) === c.hex;
@@ -427,7 +414,7 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
                 <button key={c.hex} type="button" role="radio" aria-checked={sel} onClick={() => update({ lineHighlightColor: c.hex })}
                   className={`h-10 rounded border flex items-center gap-2 px-2.5 bg-white ${sel ? 'ring-2 ring-[#BFB9DA] border-transparent' : 'border-[#2e2e33] hover:border-[#a1a1aa]'}`}>
                   <span className="w-6 h-1 rounded-full" style={{ backgroundColor: c.hex }} />
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#130831]">{c.name}</span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#130831]">{c.name}</span>
                 </button>
               );
             })}
@@ -480,7 +467,7 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
             <input id="r-inner" type="range" min={50} max={outer - 30} step={10} value={Math.min(inner, outer - 30)} style={{ accentColor: '#BFB9DA' }} className="w-full"
               onChange={e => update({ innerRadius: parseInt(e.target.value) }, 'radius')} />
           </div>
-          <p className="font-mono text-[11px] text-[#a1a1aa]">The ring shrinks automatically if it won’t fit between the title and source.</p>
+          <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">The ring shrinks automatically if it won’t fit between the title and source.</p>
         </Section>
       )}
     </div>
@@ -494,25 +481,20 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
   const warnings = issues.filter(i => i.severity === 'warning');
   const adjusted = issues.filter(i => i.severity === 'adjusted');
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
-        <h2 className="text-[16px] font-mono font-normal">Final checks</h2>
-        <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
-          {sum.errors ? `${sum.errors} thing${sum.errors > 1 ? 's' : ''} to fix before this chart is ready.`
+    <div className="space-y-4">
+      <StepIntro step="Step 5 — Export" title="Final checks">{sum.errors ? `${sum.errors} thing${sum.errors > 1 ? 's' : ''} to fix before this chart is ready.`
             : sum.warnings ? 'The layout works. Check the notes below.'
-            : 'Everything fits and the numbers add up.'}
-        </p>
-      </div>
+            : 'Everything fits and the numbers add up.'}</StepIntro>
       {errors.length > 0 && <div className="space-y-2"><Label>Needs fixing</Label><IssueList issues={errors} onGo={onGo} /></div>}
       {warnings.length > 0 && <div className="space-y-2"><Label>Worth a look</Label><IssueList issues={warnings} onGo={onGo} /></div>}
       {adjusted.length > 0 && <div className="space-y-2"><Label>Adjusted automatically</Label><IssueList issues={adjusted} onGo={onGo} /></div>}
       {!issues.length && (
-        <div className="flex items-center gap-2 font-mono text-[12px] text-[#E9FF70]"><Icon name="check_circle" className="!text-[18px]" />Layout check passed</div>
+        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E9FF70]"><Icon name="check_circle" className="!text-[18px]" />Layout check passed</div>
       )}
 
       <Section title="Download">
         {blocked && (
-          <p className="font-mono text-[11px] text-red-300">Images can’t be downloaded while the data doesn’t fit the chart type, because the chart would be misleading. You can still save the chart file.</p>
+          <p className="text-[14px] leading-[1.6] text-red-300">Images can’t be downloaded while the data doesn’t fit the chart type, because the chart would be misleading. You can still save the chart file.</p>
         )}
         <div className="grid grid-cols-2 gap-2">
           <Button disabled={blocked} onClick={() => onDownload('png')}><Icon name="image" className="!text-[16px]" />PNG</Button>

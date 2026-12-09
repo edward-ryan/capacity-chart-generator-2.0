@@ -20,9 +20,9 @@ export interface ChartTypeInfo {
 
 /** The three core data use cases, in the order the guidelines ask about them. */
 export const CHART_GROUPS: { id: ChartTypeInfo['group']; label: string; description: string }[] = [
-  { id: 'whole', label: 'Parts of a whole', description: 'Percents or proportions of categories within a larger total. Often used for demographics and breakdowns.' },
+  { id: 'whole', label: 'Parts of a Whole', description: 'Percents or proportions of categories within a larger total. Often used for demographics and breakdowns.' },
   { id: 'compare', label: 'Comparison', description: 'Differences in value between categories. Often used for benchmarking and spotting trends.' },
-  { id: 'time', label: 'Time series', description: 'A metric over time, such as fiscal quarters, months or video duration.' },
+  { id: 'time', label: 'Time Series', description: 'A metric over time, such as fiscal quarters, months or video duration.' },
 ];
 
 /**
@@ -31,13 +31,13 @@ export const CHART_GROUPS: { id: ChartTypeInfo['group']; label: string; descript
  * function in lib/draw, and set available: true here.
  */
 export const CHART_TYPES: ChartTypeInfo[] = [
-  { id: 'donut', name: 'Donut', group: 'whole', tag: 'A single percentage', use: 'Highlight one key percentage out of 100%.', example: 'A single highlight number, like adoption rate.', max: { count: 1, noun: 'value' }, available: true, percentOnly: true },
-  { id: 'stacked', name: 'Horizontal stacked bar', group: 'whole', tag: 'Percentages adding up to 100%', use: 'Show the share of each category in one bar.', example: 'Single-select survey results that add up to 100%, like attitudes towards AI.', max: { count: 10, noun: 'category' }, available: true, percentOnly: true },
-  { id: 'bar', name: 'Varied width bar', group: 'compare', tag: '1 dimension', use: 'Compare categories and emphasize one.', example: 'Engagement rates for different social media formats.', max: { count: 10, noun: 'bar' }, available: true },
-  { id: 'bullet', name: 'Bullet chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: false },
-  { id: 'bubble', name: 'Bubble matrix', group: 'compare', tag: '3+ dimensions', use: 'Compare categories across many dimensions at once.', example: 'Most common sources of event awareness, by age group.', max: { count: 10, noun: 'row' }, available: false },
-  { id: 'grouped', name: 'Grouped bar', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare a few values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: false },
-  { id: 'line', name: 'Line chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time, with up to 5 lines.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 5, noun: 'line' }, available: true },
+  { id: 'donut', name: 'Donut Chart', group: 'whole', tag: 'A single percentage', use: 'Highlight one key percentage out of 100%.', example: 'A single highlight number, like adoption rate.', max: { count: 1, noun: 'value' }, available: true, percentOnly: true },
+  { id: 'stacked', name: 'Horizontal Stacked Bar Chart', group: 'whole', tag: 'Percentages adding up to 100%', use: 'Show the share of each category in one bar.', example: 'Single-select survey results that add up to 100%, like attitudes towards AI.', max: { count: 10, noun: 'category' }, available: true, percentOnly: true },
+  { id: 'bar', name: 'Varied Width Bar Chart', group: 'compare', tag: '1 dimension', use: 'Compare categories and emphasize one.', example: 'Engagement rates for different social media formats.', max: { count: 10, noun: 'bar' }, available: true },
+  { id: 'bullet', name: 'Bullet Chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: false },
+  { id: 'bubble', name: 'Bubble Matrix Chart', group: 'compare', tag: '3+ dimensions', use: 'Compare categories across many dimensions at once.', example: 'Most common sources of event awareness, by age group.', max: { count: 10, noun: 'row' }, available: false },
+  { id: 'grouped', name: 'Grouped Bar Chart', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare a few values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: false },
+  { id: 'line', name: 'Line Chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time, with up to 5 lines.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 5, noun: 'line' }, available: true },
 ];
 
 export const chartInfo = (id: ChartTypeId) => CHART_TYPES.find(c => c.id === id)!;
@@ -180,10 +180,10 @@ export const suggestChart = (data: ChartDataRow[]): { id: ChartTypeId; fallback:
     return { id: 'line', fallback: 'line', reason: 'Your labels look like dates, so a line chart is suggested.' };
   }
   if (data.length === 1 && data[0].value >= 0 && data[0].value <= 100) {
-    return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut is suggested.' };
+    return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut chart is suggested.' };
   }
   if (allPositive && data.length >= 2 && data.length <= 8 && sum >= 95 && sum <= 100.5) {
-    return { id: 'stacked', fallback: 'stacked', reason: `Your values add up to ${Math.round(sum)}%, so a horizontal bar is suggested.` };
+    return { id: 'stacked', fallback: 'stacked', reason: `Your values add up to ${Math.round(sum)}%, so a horizontal stacked bar chart is suggested.` };
   }
-  return { id: 'bar', fallback: 'bar', reason: `You’re comparing ${data.length} categories, so a varied width bar is suggested.` };
+  return { id: 'bar', fallback: 'bar', reason: `You’re comparing ${data.length} categories, so a varied width bar chart is suggested.` };
 };

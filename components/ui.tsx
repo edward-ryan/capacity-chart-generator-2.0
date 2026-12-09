@@ -5,7 +5,7 @@ export const Icon = ({ name, className = '' }: { name: string; className?: strin
 );
 
 export const Label: React.FC<{ htmlFor?: string; children: React.ReactNode; className?: string }> = ({ htmlFor, children, className = '' }) => (
-  <label htmlFor={htmlFor} className={`font-mono text-[11px] text-[#a1a1aa] uppercase tracking-wide ${className}`}>{children}</label>
+  <label htmlFor={htmlFor} className={`font-mono text-[11px] text-[#a1a1aa] uppercase tracking-[0.08em] ${className}`}>{children}</label>
 );
 
 export const ShowToggle = ({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) => (
@@ -34,7 +34,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, d
           aria-checked={value === o.value}
           disabled={disabled}
           onClick={() => onChange(o.value)}
-          className={`flex-1 py-1.5 px-2 font-mono text-[11px] uppercase tracking-wider rounded transition-colors ${value === o.value ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'}`}
+          className={`flex-1 py-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.08em] rounded transition-colors ${value === o.value ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'}`}
         >
           {o.label}
         </button>
@@ -62,7 +62,7 @@ export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { 
       ? 'bg-transparent text-[#a1a1aa] border-transparent hover:text-[#e4e4e7]'
       : 'bg-[#27272a] text-[#e4e4e7] border-[#3a3a40] hover:bg-zinc-700';
   return (
-    <button type="button" {...rest} className={`font-mono text-[11px] uppercase tracking-wider border rounded-md px-3.5 h-9 inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${v} ${className}`}>
+    <button type="button" {...rest} className={`font-mono text-[11px] uppercase tracking-[0.08em] border rounded-md px-3.5 h-9 inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${v} ${className}`}>
       {children}
     </button>
   );
@@ -70,7 +70,16 @@ export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { 
 
 export const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-3 border-t border-[#2e2e33] pt-4 first:border-t-0 first:pt-0">
-    <h3 className="font-mono text-[11px] text-[#e4e4e7] uppercase tracking-wider">{title}</h3>
+    <h3 className="font-mono text-[11px] text-[#e4e4e7] uppercase tracking-[0.08em]">{title}</h3>
     {children}
   </section>
+);
+
+/** Step header: eyebrow, heading, description. Matches the Figma intro block (16px gaps, 30px below). */
+export const StepIntro: React.FC<{ step: string; title: string; children?: React.ReactNode }> = ({ step, title, children }) => (
+  <div className="flex flex-col gap-4 pb-[14px]">
+    <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#a1a1aa]">{step}</p>
+    <h2 className="text-[28px] leading-[1.15] font-normal text-[#e4e4e7]">{title}</h2>
+    {children && <div className="text-[14px] leading-[1.6] text-[#a1a1aa]">{children}</div>}
+  </div>
 );

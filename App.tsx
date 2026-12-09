@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartSettings, ChartType, CheckIssue, StepId } from './types';
 import { ChartPreview } from './components/ChartPreview';
-import { StartScreen } from './components/StartScreen';
+import { Brand, StartScreen } from './components/StartScreen';
 import { ChartStep, DataStep, ExportStep, StyleStep, TextStep } from './components/steps';
 import { Button, Icon } from './components/ui';
 import { useHistory } from './lib/useHistory';
@@ -41,7 +41,7 @@ class PreviewBoundary extends React.Component<{ onUndo: () => void; resetKey: st
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 font-mono text-[12px] text-[#e4e4e7]">
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[14px] text-[#e4e4e7]">
         <p>The chart couldn’t be drawn with these settings. Your data is safe.</p>
         <Button onClick={this.props.onUndo}>Undo last change</Button>
       </div>
@@ -62,12 +62,12 @@ const SizeInput = ({ label, value, onCommit }: { label: string; value: number; o
   };
   return (
     <label className="flex items-center gap-1.5">
-      <span className="font-mono text-[10px] text-[#a1a1aa] uppercase">{label}</span>
+      <span className="font-mono text-[11px] text-[#a1a1aa] uppercase">{label}</span>
       <input
         type="text" inputMode="numeric" value={draft} aria-label={`Custom ${label === 'W' ? 'width' : 'height'} in pixels`}
         onChange={e => setDraft(e.target.value.replace(/[^\d]/g, ''))}
         onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-        className="w-16 bg-zinc-900 border border-[#2e2e33] rounded px-1.5 py-1 font-mono text-[11px] text-center text-[#e4e4e7] focus:outline-none focus:ring-1 focus:ring-[#BFB9DA]"
+        className="w-16 bg-zinc-900 border border-[#2e2e33] rounded px-1.5 py-1 font-mono text-[12px] text-center text-[#e4e4e7] focus:outline-none focus:ring-1 focus:ring-[#BFB9DA]"
       />
     </label>
   );
@@ -183,9 +183,8 @@ const App: React.FC = () => {
     <div className="h-screen w-full flex flex-col bg-[#0f0f12] text-[#e4e4e7] min-w-0">
       {/* Header: logo, steps, save state */}
       <header className="min-h-16 shrink-0 bg-[#18181b] border-b border-[#2e2e33] flex flex-wrap items-center justify-between gap-3 px-5 py-2">
-        <button type="button" className="flex items-center gap-[18px]" onClick={() => { setLastSaved(readAutosave()); setScreen('start'); }} aria-label="Back to start">
-          <img src="/Capacity_Logo_White_2000w.svg" alt="Capacity" className="h-5 w-auto" />
-          <span className="font-mono text-[11px] tracking-widest uppercase text-white hidden lg:inline">Chart Generator</span>
+        <button type="button" onClick={() => { setLastSaved(readAutosave()); setScreen('start'); }} aria-label="Back to start">
+          <Brand dark />
         </button>
         <nav aria-label="Chart steps" className="flex items-center gap-1 bg-black/20 border border-[#2e2e33] rounded-md p-1">
           {STEPS.map((st, i) => (
@@ -194,7 +193,7 @@ const App: React.FC = () => {
               type="button"
               aria-current={step === st.id ? 'step' : undefined}
               onClick={() => setStep(st.id)}
-              className={`relative font-mono text-[11px] uppercase tracking-wider rounded-md px-3.5 h-9 transition-colors ${step === st.id ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'}`}
+              className={`relative font-mono text-[11px] uppercase tracking-[0.08em] rounded-md px-3.5 h-9 transition-colors ${step === st.id ? 'bg-[#BFB9DA]/20 text-[#BFB9DA]' : 'text-[#a1a1aa] hover:text-[#e4e4e7]'}`}
             >
               {i + 1} {st.label}
               {stepIssueCount[st.id] ? <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-400" aria-label="needs fixing" /> : null}
@@ -202,7 +201,7 @@ const App: React.FC = () => {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]" aria-live="polite">{savedAt ? 'Saved' : ''}</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#a1a1aa]" aria-live="polite">{savedAt ? 'Saved' : ''}</span>
           <Button onClick={undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (⌘Z)"><Icon name="undo" className="!text-[16px]" /></Button>
           <Button onClick={redo} disabled={!history.canRedo} aria-label="Redo" title="Redo (⇧⌘Z)"><Icon name="redo" className="!text-[16px]" /></Button>
         </div>
@@ -213,9 +212,9 @@ const App: React.FC = () => {
         <aside className={`${s.chartType === 'line' && seriesCount(s) > 3 ? 'md:w-[520px]' : 'md:w-[400px]'} shrink-0 transition-[width] bg-[#18181b] border-b md:border-b-0 md:border-r border-[#2e2e33] flex flex-col max-h-[55vh] md:max-h-none`}>
           <div ref={panelRef} className="flex-1 overflow-y-auto p-5">
             {openNotes.length > 0 && (
-              <div role="status" className="mb-4 rounded border border-[#3a3a40] bg-[#202023] p-2.5 font-mono text-[11px] text-[#c7c3dc] space-y-1">
+              <div role="status" className="mb-4 rounded border border-[#3a3a40] bg-[#202023] p-2.5 text-[14px] leading-[1.6] text-[#c7c3dc] space-y-1">
                 {openNotes.map((n, i) => <p key={i}>{n}</p>)}
-                <button type="button" className="underline text-[10px] uppercase tracking-wider opacity-70" onClick={() => setOpenNotes([])}>Dismiss</button>
+                <button type="button" className="underline text-[11px] uppercase tracking-[0.08em] opacity-70" onClick={() => setOpenNotes([])}>Dismiss</button>
               </div>
             )}
             {step === 'data' && <DataStep s={s} update={history.update} issues={issues} onSwitch={switchTo} onConvert={convertCurrent} />}
@@ -241,10 +240,10 @@ const App: React.FC = () => {
           </PreviewBoundary>
           {fit.level === 'blocked' && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0f0f12]/80 backdrop-blur-[2px] p-8">
-              <div role="alert" className="max-w-sm text-center font-mono space-y-3">
+              <div role="alert" className="max-w-sm text-center space-y-3">
                 <Icon name="block" className="!text-[28px] text-red-300" />
-                <p className="text-[13px] text-[#e4e4e7]">This data doesn’t fit a {chartInfo(s.chartType).name.toLowerCase()}.</p>
-                <p className="text-[12px] text-[#a1a1aa]">{fit.reason}</p>
+                <p className="text-[14px] text-[#e4e4e7]">This data doesn’t fit a {chartInfo(s.chartType).name.toLowerCase()}.</p>
+                <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">{fit.reason}</p>
                 <Button onClick={() => setStep('chart')}>Choose another chart</Button>
               </div>
             </div>
@@ -255,7 +254,7 @@ const App: React.FC = () => {
       {/* Footer: canvas size and layout status */}
       <footer className="min-h-14 shrink-0 bg-[#18181b] border-t border-[#2e2e33] flex flex-wrap items-center justify-between gap-3 px-5 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] text-[#a1a1aa] uppercase tracking-wider mr-1">Size</span>
+          <span className="font-mono text-[11px] text-[#a1a1aa] uppercase tracking-[0.08em] mr-1">Size</span>
           {CANVAS_PRESETS.map(p => (
             <Button key={p.id} aria-pressed={s.canvasType === p.id} onClick={() => history.update({ canvasType: p.id })}
               className={s.canvasType === p.id ? '!text-[#BFB9DA] !border-[#BFB9DA]/60' : ''}>
@@ -277,7 +276,7 @@ const App: React.FC = () => {
           </button>
         </div>
         <button type="button" onClick={() => setStep('export')}
-          className={`font-mono text-[11px] uppercase tracking-wider flex items-center gap-1.5 ${sum.errors ? 'text-red-300' : sum.warnings ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
+          className={`font-mono text-[11px] uppercase tracking-[0.08em] flex items-center gap-1.5 ${sum.errors ? 'text-red-300' : sum.warnings ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
           <Icon name={sum.errors ? 'error' : sum.warnings ? 'warning' : 'check_circle'} className="!text-[16px]" />
           {sum.errors ? `${sum.errors} to fix · Review`
             : sum.warnings ? `${sum.warnings} note${sum.warnings > 1 ? 's' : ''} · Review`

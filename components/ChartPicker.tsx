@@ -57,10 +57,10 @@ export const ChartPicker: React.FC<ChartPickerProps> = ({ selected, fits, onPick
     {CHART_GROUPS.map(g => (
       <section key={g.id} className={compact ? 'space-y-2' : 'grid grid-cols-[220px_minmax(0,1fr)] gap-5 items-start'}>
         <div className={compact ? '' : 'pt-1 space-y-1.5'}>
-          <h2 className="font-mono text-[11px] text-[#e4e4e7] uppercase tracking-wider font-normal">{g.label}</h2>
-          {!compact && <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">{g.description}</p>}
+          <h2 className="font-mono text-[11px] text-[#e4e4e7] uppercase tracking-[0.08em] font-normal">{g.label}</h2>
+          {!compact && <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">{g.description}</p>}
         </div>
-        <div className={compact ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-4 gap-3'}>
+        <div className={compact ? 'flex flex-col gap-1.5' : 'grid grid-cols-4 gap-3'}>
           {CHART_TYPES.filter(c => c.group === g.id).map(c => {
             const isSel = selected === c.id;
             const fit = fits?.[c.id];
@@ -75,27 +75,27 @@ export const ChartPicker: React.FC<ChartPickerProps> = ({ selected, fits, onPick
                   aria-pressed={isSel}
                   aria-describedby={note ? `fit-${c.id}` : undefined}
                   onClick={() => onPick(c.id)}
-                  className={`h-full text-left rounded-lg border p-3.5 flex flex-col gap-2 font-mono transition-colors
+                  className={`w-full h-full text-left rounded-lg border p-3.5 flex flex-col gap-2 transition-colors
                     ${isSel ? (blocked ? 'border-red-700/70 bg-red-900/15' : 'border-[#BFB9DA] bg-[#BFB9DA]/[0.14]') : 'border-[#2e2e33] bg-[#202023] hover:border-[#71717a]'}
                     ${disabled && !isSel ? 'cursor-not-allowed hover:border-[#2e2e33]' : ''}
                     ${!c.available ? 'opacity-50' : blocked && !isSel ? 'opacity-60' : ''}`}
                 >
                   {!compact && <ChartThumb id={c.id} />}
-                  {c.tag && <span className="text-[10px] uppercase tracking-wider text-[#a1a1aa]">{c.tag}</span>}
-                  <span className={`text-[13px] ${isSel && !blocked ? 'text-[#BFB9DA]' : 'text-[#e4e4e7]'}`}>
+                  {c.tag && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#a1a1aa]">{c.tag}</span>}
+                  <span className={`text-[16px] leading-tight ${isSel && !blocked ? 'text-[#BFB9DA]' : 'text-[#e4e4e7]'}`}>
                     {c.name}
-                    {c.available && fit?.level === 'suggested' && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-[#E9FF70]">Suggested</span>}
-                    {c.available && blocked && <span className="ml-1.5 text-[10px] uppercase tracking-wider text-red-300">Doesn’t fit</span>}
-                    {!c.available && <span className={`${compact ? 'block mt-1' : 'ml-1.5'} text-[10px] uppercase tracking-wider text-[#a1a1aa]`}>Coming soon</span>}
+                    {c.available && fit?.level === 'suggested' && <span className="ml-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E9FF70]">Suggested</span>}
+                    {c.available && blocked && <span className="ml-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-red-300">Doesn’t fit</span>}
+                    {!c.available && <span className="ml-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#a1a1aa]">Coming soon</span>}
                   </span>
-                  {!compact && !note && <span className="text-[11px] leading-snug text-[#a1a1aa]">Example: {c.example}</span>}
+                  {!compact && !note && <span className="text-[14px] leading-[1.6] text-[#a1a1aa]">Example: {c.example}</span>}
                   {note && (
-                    <span id={`fit-${c.id}`} className={`text-[11px] leading-snug ${blocked ? 'text-red-300/90' : 'text-amber-300/90'}`}>{note}</span>
+                    <span id={`fit-${c.id}`} className={`text-[14px] leading-[1.6] ${blocked ? 'text-red-300/90' : 'text-amber-300/90'}`}>{note}</span>
                   )}
                 </button>
                 {c.available && fit?.canConvert && onConvert && !isSel && (
                   <button type="button" onClick={() => onConvert(c.id)}
-                    className="text-left font-mono text-[10px] uppercase tracking-wider text-[#BFB9DA] underline underline-offset-2 hover:text-white px-1">
+                    className="text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[#BFB9DA] underline underline-offset-2 hover:text-white px-1">
                     Convert to % of total and use
                   </button>
                 )}
