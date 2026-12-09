@@ -93,19 +93,29 @@
       <p><button type="button" id="change">Change the data</button></p></figure>
   </div>
 
-  <h2>4 · A spec with a problem</h2>
-  <p>A stacked bar whose parts add up to more than 100%. The component refuses it and says why, instead of drawing a misleading chart.</p>
+  <h2>4 · Specs with a problem</h2>
+  <p>When a spec can't be drawn correctly, the component shows what's wrong in place of the chart, instead of drawing something misleading. The same messages appear in ChartGen when a spec is pasted.</p>
   <div class="grid">
     <figure>
-      <capacity-chart id="invalid">
+      <capacity-chart id="invalid-donut">
         <script type="application/json">
-        { "spec": "capacity-chart/v1", "type": "stacked", "title": "OVER 100",
-          "data": { "rows": [ { "label": "Agree", "values": [60] },
-                              { "label": "Neutral", "values": [30] },
-                              { "label": "Disagree", "values": [25] } ] } }
+        { "spec": "capacity-chart/v1", "type": "donut", "title": "MEMBERS BY PLAN",
+          "data": { "rows": [ { "label": "Annual", "values": [62] },
+                              { "label": "Monthly", "values": [38] } ] } }
         </script>
       </capacity-chart>
-      <figcaption>Error message shown in place of the chart</figcaption>
+      <figcaption>Wrong chart for the data: a donut shows one percentage, not two</figcaption>
+    </figure>
+    <figure>
+      <capacity-chart id="invalid-number">
+        <script type="application/json">
+        { "spec": "capacity-chart/v1", "type": "bar", "title": "EVENTS PER MONTH",
+          "data": { "rows": [ { "label": "Sep", "values": [14] },
+                              { "label": "Oct", "values": ["about 20"] },
+                              { "label": "Nov", "values": [17] } ] } }
+        </script>
+      </capacity-chart>
+      <figcaption>A value that isn't a number</figcaption>
     </figure>
     <figure><capacity-chart id="missing" spec="../spec/examples/no-such-file.json"></capacity-chart><figcaption>A spec file that doesn't exist</figcaption></figure>
   </div>

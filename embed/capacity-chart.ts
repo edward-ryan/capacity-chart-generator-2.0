@@ -166,7 +166,7 @@ class CapacityChart extends HTMLElement {
     const list = document.createElement('ul');
     for (const e of errors) {
       const li = document.createElement('li');
-      li.textContent = problemText(e);
+      li.textContent = e.message; // the field path stays in the console, for whoever wrote the spec
       list.append(li);
     }
     this.box.replaceChildren(head, list);
