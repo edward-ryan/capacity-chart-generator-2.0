@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings, ChartType } from '../types';
 import { Icon } from './ui';
+import { ChartIcon, UseCaseIcon } from './ChartIcons';
 import { parseSettingsFile } from '../lib/settingsFile';
 import { CHART_GROUPS, CHART_TYPES, ChartTypeInfo, chartInfo } from '../lib/chartTypes';
 
@@ -39,8 +40,6 @@ export const Brand: React.FC<{ dark?: boolean }> = ({ dark }) => (
   </div>
 );
 
-/** Grey square standing in for the illustrations still to come. */
-const Placeholder = () => <div aria-hidden="true" className="w-[141px] h-[141px] bg-[#D9D9D9] self-center shrink-0" />;
 
 const LightButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ className = '', children, ...rest }) => (
   <button type="button" {...rest}
@@ -144,7 +143,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                 return (
                   <button key={g.id} type="button" onClick={() => goTo(g.id)} className={`group cg-item ${card} ${hover}`} style={{ ...order(3 + gi), borderColor: line }}>
                     <h2 className="text-[24px] leading-[1.2] font-normal">{g.label}</h2>
-                    <Placeholder />
+                    <UseCaseIcon id={g.id} />
                     <p className="text-[14px] leading-[1.6]" style={{ color: muted }}>{g.description}</p>
                     <div className={`mt-auto flex items-center justify-between pt-4 border-t ${label}`} style={{ borderColor: line, color: muted }}>
                       <span>{list.length} chart{list.length > 1 ? 's' : ''}{ready < list.length ? ` · ${ready} ready now` : ''}</span>
@@ -180,7 +179,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                     <span className="text-[24px] leading-[1.2]">{c.name}</span>
                     {!c.available && <span className={label} style={{ color: muted }}>Coming soon</span>}
                   </span>
-                  <Placeholder />
+                  <ChartIcon id={c.id} />
                   {c.tag && <span className={label} style={{ color: accent }}>{c.tag}</span>}
                   <span className="text-[14px] leading-[1.6]" style={{ color: muted }}>{c.use}</span>
                   <span className="text-[14px] leading-[1.6] pt-4 border-t" style={{ borderColor: line, color: muted }}>Example: {c.example}</span>
