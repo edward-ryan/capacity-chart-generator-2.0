@@ -34,7 +34,7 @@ export const drawStacked = (ctx: DrawCtx) => {
     setFont(p, 'Basel Grotesk', catSize);
     const cat = ellipsize(p, d.label, maxLabelW);
     const catW = p.textWidth(cat);
-    setFont(p, 'Basel Classic', pctSize, true);
+    setFont(p, 'Basel Classic', pctSize);
     const pctW = p.textWidth(pct(d.value));
     return { cat, width: Math.max(catW, pctW), truncated: cat !== d.label };
   });
@@ -79,7 +79,7 @@ export const drawStacked = (ctx: DrawCtx) => {
       p.textAlign(p.LEFT, p.BOTTOM);
       setFont(p, 'Basel Grotesk', catSize);
       p.text(labels[i].cat, textX, baseY - 5 * k);
-      setFont(p, 'Basel Classic', pctSize, true);
+      setFont(p, 'Basel Classic', pctSize);
       p.text(pct(item.value), textX, baseY - catSize - 13 * k);
       p.stroke(color); p.strokeWeight(2);
       p.line(x + w, baseY, textX + labels[i].width, baseY);
@@ -107,7 +107,7 @@ export const drawStacked = (ctx: DrawCtx) => {
         const top = barY - leaderAbove - choice.tier * tierH;
         p.line(x, top, x, barY);
         p.noStroke(); p.fill(color);
-        setFont(p, 'Basel Classic', pctSize, true);
+        setFont(p, 'Basel Classic', pctSize);
         p.text(pct(item.value), textX, top + pctSize);
         setFont(p, 'Basel Grotesk', catSize);
         p.text(labels[i].cat, textX, top + pctSize + 10 * k + catSize);
@@ -115,7 +115,7 @@ export const drawStacked = (ctx: DrawCtx) => {
         const catBase = barY + barH + leaderBelow + choice.tier * tierH;
         p.line(x, barY + barH, x, catBase);
         p.noStroke(); p.fill(color);
-        setFont(p, 'Basel Classic', pctSize, true);
+        setFont(p, 'Basel Classic', pctSize);
         p.text(pct(item.value), textX, catBase - catSize - 10 * k);
         setFont(p, 'Basel Grotesk', catSize);
         p.text(labels[i].cat, textX, catBase);

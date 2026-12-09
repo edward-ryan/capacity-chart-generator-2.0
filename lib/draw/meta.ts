@@ -23,7 +23,7 @@ export const drawMeta = (ctx: DrawCtx): { top: number; bottom: number } => {
   p.textAlign(p.LEFT, p.TOP);
 
   if (hasTitle) {
-    setFont(p, 'Basel Classic', titleSize, true);
+    setFont(p, 'Basel Classic', titleSize);
     const { lines, truncated } = wrapText(p, s.title.toUpperCase(), textW, 4);
     if (truncated) note(`The title was shortened to fit (“${short(s.title)}”).`, { step: 'text', fix: 'Shorten the title.', key: 'title-trunc' });
     lines.forEach(line => { p.text(line, m, y); y += titleSize * 1.1; });

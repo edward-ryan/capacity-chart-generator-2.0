@@ -1,3 +1,4 @@
+import { FONT_WEIGHT } from './common';
 /**
  * A small stand-in for p5 that writes SVG elements and records where every
  * piece of text and every bar lands. The same draw code runs here as on the
@@ -122,9 +123,9 @@ export const createMockP5 = (width: number, height: number) => {
       _path = [];
     },
 
-    textFont: (name: string) => { _fontFamily = name; syncFont(); },
+    textFont: (name: string) => { _fontFamily = name; _fontWeight = FONT_WEIGHT[name] || '400'; syncFont(); },
     textSize: (size: number) => { _fontSize = size; syncFont(); },
-    textStyle: (style: string) => { _fontWeight = style === 'bold' ? 'bold' : 'normal'; syncFont(); },
+    textStyle: (_style: string) => { _fontWeight = FONT_WEIGHT[_fontFamily] || '400'; syncFont(); },
     textAlign: (h: string, v?: string) => { _hAlign = h; if (v !== undefined) _vAlign = v; },
     textLeading: (n: number) => { _leading = n; },
     textWidth: (str: string) => { syncFont(); return mctx.measureText(String(str)).width; },

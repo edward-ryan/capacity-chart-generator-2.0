@@ -40,10 +40,22 @@ export const makeCtx = (p: any, s: ChartSettings, note?: Note): DrawCtx => {
   };
 };
 
-export const setFont = (p: any, family: string, size: number, bold = false) => {
+/**
+ * Only the weights we ship are used: Basel Grotesk Regular, Basel Grotesk Mono
+ * Regular and Basel Classic Medium. Never ask for bold, or the browser fakes it
+ * by smearing the regular face (audit bug M6).
+ */
+export const setFont = (p: any, family: string, size: number) => {
   p.textFont(family);
   p.textSize(size);
-  p.textStyle(bold ? p.BOLD : p.NORMAL);
+  p.textStyle(p.NORMAL);
+};
+
+/** The real weight of each face, used for SVG export so other apps pick the right font. */
+export const FONT_WEIGHT: Record<string, string> = {
+  'Basel Classic': '500',
+  'Basel Grotesk': '400',
+  'Basel Grotesk Mono': '400',
 };
 
 const ELLIPSIS = '…';

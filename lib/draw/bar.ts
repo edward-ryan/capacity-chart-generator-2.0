@@ -98,13 +98,13 @@ export const drawBar = (ctx: DrawCtx) => {
     const maxDiag = (bottom - plotTop - minPlot) / Math.SQRT1_2;
     const maxTextW = Math.max(3 * labelSize, Math.min(maxDiag - labelOffset - endBuf, 18 * labelSize));
     labelLines = data.map((d, i) => {
-      setFont(p, 'Basel Grotesk', labelSize, i === highIdx);
+      setFont(p, 'Basel Grotesk', labelSize);
       const w = wrapText(p, d.label, maxTextW, maxLines);
       if (w.truncated) truncatedLabels.push(d.label);
       return w.lines;
     });
     let textW = 0;
-    labelLines.forEach((lines, i) => { setFont(p, 'Basel Grotesk', labelSize, i === highIdx); textW = Math.max(textW, maxWidth(p, lines)); });
+    labelLines.forEach((lines, i) => { setFont(p, 'Basel Grotesk', labelSize); textW = Math.max(textW, maxWidth(p, lines)); });
     uniformLineLen = textW + labelOffset + endBuf;
     axisY = bottom - 2 - uniformLineLen * Math.SQRT1_2;
     // The rotated text block reaches past the end of its leader line, so reserve that too.
@@ -116,7 +116,7 @@ export const drawBar = (ctx: DrawCtx) => {
     for (let iter = 0; iter < 12; iter++) {
       let anyTrunc = false;
       labelLines = data.map((d, i) => {
-        setFont(p, 'Basel Grotesk', labelSize, i === highIdx);
+        setFont(p, 'Basel Grotesk', labelSize);
         const w = wrapText(p, d.label, colW(i), 3);
         // Shrink the type before splitting a word ("Septemb / er") or cutting lines.
         if (w.truncated || widestWord(p, d.label) > colW(i)) anyTrunc = true;
@@ -126,7 +126,7 @@ export const drawBar = (ctx: DrawCtx) => {
       labelSize = Math.max(minLabelSize, labelSize * 0.9);
     }
     data.forEach((d, i) => {
-      setFont(p, 'Basel Grotesk', labelSize, i === highIdx);
+      setFont(p, 'Basel Grotesk', labelSize);
       if (wrapText(p, d.label, colW(i), 3).truncated) truncatedLabels.push(d.label);
     });
     const maxLines = Math.max(1, ...labelLines.map(l => l.length));
@@ -226,7 +226,7 @@ export const drawBar = (ctx: DrawCtx) => {
       p.noStroke(); p.fill(color);
       p.translate(x, startY);
       p.rotate(p.QUARTER_PI);
-      setFont(p, 'Basel Grotesk', labelSize, isHigh);
+      setFont(p, 'Basel Grotesk', labelSize);
       p.textAlign(p.RIGHT, p.BOTTOM);
       const leading = labelSize * 0.95;
       for (let j = lines.length - 1; j >= 0; j--) {
@@ -235,7 +235,7 @@ export const drawBar = (ctx: DrawCtx) => {
       p.pop();
     } else {
       p.noStroke(); p.fill(color);
-      setFont(p, 'Basel Grotesk', labelSize, isHigh);
+      setFont(p, 'Basel Grotesk', labelSize);
       p.textAlign(p.CENTER, p.TOP);
       lines.forEach((line, j) => p.text(line, x + barW / 2, axisY + 20 * k + j * labelSize * 1.05));
     }
