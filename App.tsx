@@ -77,7 +77,7 @@ const App: React.FC = () => {
   const [step, setStep] = useState<StepId>('data');
   const [lastSaved, setLastSaved] = useState(readAutosave);
   const [openNotes, setOpenNotes] = useState<string[]>([]);
-  const [isDarkCanvas, setIsDarkCanvas] = useState(true);
+  const [isDarkCanvas, setIsDarkCanvas] = useState(false); // Light preview by default
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const history = useHistory<ChartSettings>(DEFAULT_SETTINGS);
   const s = history.state;

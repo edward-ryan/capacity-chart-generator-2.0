@@ -3,14 +3,18 @@ import { ChartTypeId } from '../types';
 import { CHART_GROUPS, CHART_TYPES } from '../lib/chartTypes';
 import { Fit } from '../lib/chartFit';
 
-const L = '#BFB9DA', D = '#e4e4e7', M = '#71717a';
+const TONES = {
+  dark: { L: '#BFB9DA', D: '#e4e4e7', M: '#71717a', ring: '#3a3a40' },
+  light: { L: '#9C93CC', D: '#130831', M: '#8A85A0', ring: '#DAD6E8' },
+};
 
 /** Small icons drawn after the ones in the data viz guidelines. */
-export const ChartThumb = ({ id }: { id: ChartTypeId }) => {
-  const common = { width: '100%', height: 56, viewBox: '0 0 220 64', 'aria-hidden': true } as any;
+export const ChartThumb = ({ id, tone = 'dark', height = 56 }: { id: ChartTypeId; tone?: 'dark' | 'light'; height?: number }) => {
+  const { L, D, M, ring } = TONES[tone];
+  const common = { width: '100%', height, viewBox: '0 0 220 64', 'aria-hidden': true } as any;
   switch (id) {
     case 'donut':
-      return <svg {...common}><circle cx="110" cy="32" r="23" stroke="#3a3a40" strokeWidth="14" fill="none" /><path d="M110 9A23 23 0 1 1 87 32" stroke={L} strokeWidth="14" fill="none" /></svg>;
+      return <svg {...common}><circle cx="110" cy="32" r="23" stroke={ring} strokeWidth="14" fill="none" /><path d="M110 9A23 23 0 1 1 87 32" stroke={L} strokeWidth="14" fill="none" /></svg>;
     case 'stacked':
       return <svg {...common}><rect x="4" y="18" width="92" height="28" fill={D} /><rect x="100" y="18" width="62" height="28" fill={L} /><rect x="166" y="18" width="34" height="28" fill={D} /><rect x="204" y="18" width="12" height="28" fill={D} /></svg>;
     case 'bar':
