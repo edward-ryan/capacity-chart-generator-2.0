@@ -283,7 +283,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
 
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 2 — Data" title="Add your data">{isDonut ? 'A donut shows one value out of 100%.'
+      <StepIntro step="Step 2 — Input or Upload Data" title="Add your data">{isDonut ? 'A donut shows one value out of 100%.'
             : s.chartType === 'stacked' ? 'Enter shares that add up to 100%.'
             : isLine ? 'Add a row for each date or period, and a column for each line.'
             : s.chartType === 'bullet' ? 'Add a row for each category, with a main value and a value to compare it to.'
@@ -398,7 +398,7 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
   const fits = assessAll(s);
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 1 — Chart" title="What should the chart show?">
+      <StepIntro step="Step 1 — Select Chart Type" title="What should the chart show?">
         {sample ? 'Pick the chart that fits your data. You can switch at any time and your data stays.'
           : suggestion ? `${suggestion.reason} You can switch at any time and your data stays.`
           : 'Add data and a chart will be suggested.'}
@@ -418,7 +418,7 @@ export const ChartStep: React.FC<StepProps & FitActions & { onPick: (t: ChartTyp
 // ── 3 Text ─────────────────────────────────────────────────────────────────
 export const TextStep: React.FC<StepProps> = ({ s, update, issues }) => (
   <div className="space-y-4">
-    <StepIntro step="Step 3 — Text" title="Add the words">Text wraps to fit the canvas.</StepIntro>
+    <StepIntro step="Step 3 — Adjust Chart Labels" title="Add the words">Text wraps to fit the canvas.</StepIntro>
     <IssueList issues={issues.filter(i => i.step === 'text')} />
     <Field label="Title" htmlFor="f-title" show={s.showTitle} onToggle={() => update({ showTitle: !s.showTitle })}>
       <textarea id="f-title" rows={2} className={`${inputCls} uppercase resize-none`} value={s.title} onChange={e => update({ title: e.target.value })} />
@@ -479,7 +479,7 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
   const outer = s.outerRadius ?? 500;
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 4 — Style" title="Set the look" />
+      <StepIntro step="Step 4 — Edit Chart Styling" title="Set the look" />
       <IssueList issues={issues.filter(i => i.step === 'style')} />
       {whiteOnly(s.chartType) ? (
         <Section title="Color">
@@ -560,7 +560,7 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
   const adjusted = issues.filter(i => i.severity === 'adjusted');
   return (
     <div className="space-y-4">
-      <StepIntro step="Step 5 — Export" title="Final checks">{sum.errors ? `${sum.errors} thing${sum.errors > 1 ? 's' : ''} to fix before this chart is ready.`
+      <StepIntro step="Step 5 — Export and Download" title="Final checks">{sum.errors ? `${sum.errors} thing${sum.errors > 1 ? 's' : ''} to fix before this chart is ready.`
             : sum.warnings ? 'The layout works. Check the notes below.'
             : 'Everything fits and the numbers add up.'}</StepIntro>
       {errors.length > 0 && <div className="space-y-2"><Label>Needs fixing</Label><IssueList issues={errors} onGo={onGo} /></div>}
