@@ -19,7 +19,8 @@ import { runChecks } from '../checks';
 import { ChartSpecV1, SpecProblem, describeChart, settingsToSpec, specToSettings, validateSpec } from '../spec';
 
 export { drawChart, runChecks as checkChart, describeChart, settingsToSpec, specToSettings, validateSpec };
-export { SPEC_ID } from '../spec';
+export { chartForAI } from '../spec';
+export { SPEC_ID, formatSpec } from '../spec';
 export type { ChartSpecV1, SpecProblem, SpecResult } from '../spec';
 export { THEMES } from '../themes';
 

@@ -13,6 +13,7 @@ import { bulletStyles, groupedStyles } from '../lib/draw/hbar';
 import { lineStyles } from '../lib/draw/line';
 import { ChartDataRow } from '../types';
 import { THEMES } from '../lib/themes';
+import { chartForAI, formatSpec, settingsToSpec } from '../lib/spec';
 
 type Update = (patch: Partial<ChartSettings>, groupKey?: string) => void;
 
@@ -237,7 +238,7 @@ const SeriesDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, upd
 };
 
 // ── 1 Data ─────────────────────────────────────────────────────────────────
-export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, onSwitch, onConvert }) => {
+export const DataStep: React.FC<StepProps & FitActions & { onOpenSpec?: (text: string) => string[] }> = ({ s, update, issues, onSwitch, onConvert, onOpenSpec }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
@@ -262,6 +263,12 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
   const isLine = s.chartType === 'line';
   const multi = isMultiSeries(s.chartType);
   const applyImport = (text: string) => {
+    // A pasted chart spec (from ChartGen or an AI tool) opens as a whole chart.
+    if (onOpenSpec && /^\s*(```(?:json)?\s*)?\{/i.test(text)) {
+      const errs = onOpenSpec(text);
+      setImportMsgs(errs.length ? errs : ['Opened the chart spec.']);
+      return;
+    }
     const r = parseTable(text);
     const max = maxSeriesFor(s.chartType);
     setImportMsgs(describeImport(r, max));
@@ -315,7 +322,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
             : s.chartType === 'bullet' ? 'Paste from a spreadsheet: label, main value, comparison. A header row names the values.'
             : s.chartType === 'grouped' ? 'Paste from a spreadsheet: group, then one column per bar (up to 3). A header row names the bars.'
             : s.chartType === 'bubble' ? 'Paste from a spreadsheet: row label, then up to 10 value columns. A header row names the columns.'
-            : 'Paste two columns from a spreadsheet: label, value'}</Label>
+            : 'Paste two columns from a spreadsheet: label, value.'} Or paste a chart spec to open it.</Label>
           <textarea id="paste-area" rows={5} value={pasted} onChange={e => setPasted(e.target.value)} className={`${inputCls} resize-y`} placeholder={isLine ? 'Month\tMobile\tDesktop\nAug 25\t80000\t42000' : multi ? 'Barrier\tArts\tMarketing\nTraining\t65\t62' : 'Curious\t35\nOptimistic\t20'} />
           <div className="flex gap-2">
             <Button variant="primary" disabled={!pasted.trim()} onClick={() => { applyImport(pasted); setPasted(''); setPasteOpen(false); }}>Replace data</Button>
@@ -555,8 +562,24 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
   );
 };
 
+/** Copies text to the clipboard and confirms it on the button. */
+const CopyButton = ({ label, icon, text, disabled }: { label: string; icon: string; text: () => string; disabled?: boolean }) => {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text()); setState('copied'); }
+    catch { setState('failed'); }
+    window.setTimeout(() => setState('idle'), 2000);
+  };
+  return (
+    <Button disabled={disabled} onClick={copy} aria-live="polite">
+      <Icon name={state === 'copied' ? 'check' : icon} className="!text-[16px]" />
+      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
+    </Button>
+  );
+};
+
 // ── 5 Export ───────────────────────────────────────────────────────────────
-export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; onDownload: (f: 'png' | 'svg' | 'zip' | 'json') => void; blocked?: boolean }> = ({ issues, onGo, onDownload, blocked }) => {
+export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; onDownload: (f: 'png' | 'svg' | 'zip' | 'json' | 'spec') => void; blocked?: boolean }> = ({ s, issues, onGo, onDownload, blocked }) => {
   const sum = summarize(issues);
   const errors = issues.filter(i => i.severity === 'error');
   const warnings = issues.filter(i => i.severity === 'warning');
@@ -584,6 +607,15 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
             <Icon name="folder_zip" className="!text-[16px]" />{sum.errors && !blocked ? 'Download all anyway' : 'Download all (ZIP)'}
           </Button>
           <Button className="col-span-2" onClick={() => onDownload('json')}><Icon name="save" className="!text-[16px]" />Save chart file to edit later</Button>
+        </div>
+      </Section>
+
+      <Section title="Chart spec">
+        <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">A small JSON file that describes this chart. AI tools and other Capacity sites can read it, and ChartGen can open it. Copy for AI adds a readable summary and data table.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <CopyButton disabled={blocked} label="Copy spec" icon="data_object" text={() => formatSpec(settingsToSpec(s))} />
+          <CopyButton disabled={blocked} label="Copy for AI" icon="content_copy" text={() => chartForAI(s)} />
+          <Button className="col-span-2" disabled={blocked} onClick={() => onDownload('spec')}><Icon name="download" className="!text-[16px]" />Download spec</Button>
         </div>
       </Section>
     </div>

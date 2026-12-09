@@ -1,0 +1,22 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "bar",
+  "title": "ENGAGEMENT BY FORMAT",
+  "caption": "Short video drives more than twice the engagement of static posts.",
+  "source": "Capacity social analytics, 2026",
+  "alt": "Bar chart of engagement rate by post format; short video is highest at 9.4%.",
+  "data": {
+    "rows": [
+      { "label": "Short video", "values": [9.4] },
+      { "label": "Carousel", "values": [6.1] },
+      { "label": "Live stream", "values": [5.3] },
+      { "label": "Static post", "values": [4.2] },
+      { "label": "Text only", "values": [2.8] }
+    ]
+  },
+  "highlight": { "row": "Short video" },
+  "format": { "unit": "percent" },
+  "values": true,
+  "style": { "theme": "light" },
+  "canvas": { "size": "wide" }
+}

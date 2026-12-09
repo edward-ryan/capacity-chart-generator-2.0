@@ -1,0 +1,20 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "stacked",
+  "title": "ATTITUDES TOWARD AI",
+  "caption": "More than half of arts marketers are curious or optimistic about AI.",
+  "source": "The State of AI & the Arts 2025",
+  "data": {
+    "rows": [
+      { "label": "Curious", "values": [35] },
+      { "label": "Optimistic", "values": [20] },
+      { "label": "Concerned", "values": [14] },
+      { "label": "Excited", "values": [12] },
+      { "label": "Overwhelmed", "values": [8] },
+      { "label": "Skeptical", "values": [7] },
+      { "label": "Uninterested", "values": [4] }
+    ]
+  },
+  "highlight": { "row": "Concerned" },
+  "style": { "theme": "lilac-navy" }
+}

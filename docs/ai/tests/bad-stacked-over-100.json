@@ -1,0 +1,6 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "stacked",
+  "title": "WHERE BUDGETS GO",
+  "data": { "rows": [ { "label": "Digital", "values": [60] }, { "label": "Print", "values": [30] }, { "label": "Events", "values": [25] } ] }
+}

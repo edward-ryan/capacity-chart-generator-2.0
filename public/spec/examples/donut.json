@@ -1,0 +1,12 @@
+{
+  "$schema": "../capacity-chart-v1.schema.json",
+  "spec": "capacity-chart/v1",
+  "type": "donut",
+  "title": "NEW BRAND REPORT",
+  "source": "Source: Capacity Brand Analytics",
+  "data": { "rows": [{ "label": "Segment A", "values": [75] }] },
+  "highlight": false,
+  "donut": { "outer": 500, "inner": 300 },
+  "style": { "theme": "light" },
+  "canvas": { "size": "square" }
+}

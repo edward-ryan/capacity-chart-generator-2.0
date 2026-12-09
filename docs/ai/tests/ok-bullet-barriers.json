@@ -1,0 +1,19 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "bullet",
+  "title": "BARRIERS TO AI ADOPTION",
+  "caption": "The arts sector worries more than marketing overall about resources and risk.",
+  "source": "The State of AI & the Arts 2025",
+  "data": {
+    "series": ["Arts sector", "General marketing"],
+    "rows": [
+      { "label": "Training", "values": [65, 62] },
+      { "label": "Resources", "values": [63, 41] },
+      { "label": "Fear or mistrust", "values": [51, 35] },
+      { "label": "Unknown risks", "values": [40, 24] }
+    ]
+  },
+  "highlight": { "row": "Resources" },
+  "format": { "unit": "percent" },
+  "axes": { "x": { "title": "% of respondents", "labelEvery": "every-other" } }
+}

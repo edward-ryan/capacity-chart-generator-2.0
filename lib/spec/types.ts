@@ -66,3 +66,27 @@ export interface SpecProblem {
   path: string;
   message: string;
 }
+
+/** JSON on one line, with a space after commas and inside braces. */
+const oneLine = (v: unknown): string | undefined => {
+  if (v === undefined) return undefined;
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(x => oneLine(x) ?? 'null').join(', ')}]`;
+  const e = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
+  return e.length ? `{ ${e.map(([k, x]) => `${JSON.stringify(k)}: ${oneLine(x)}`).join(', ')} }` : '{}';
+};
+
+/**
+ * Writes a spec as readable JSON: anything short (a row, a list of names)
+ * stays on one line, everything else is indented.
+ */
+export const formatSpec = (value: unknown, indent = ''): string => {
+  const inline = oneLine(value);
+  if (value === null || typeof value !== 'object' || (inline && inline.length + indent.length <= 96)) {
+    return inline ?? 'null';
+  }
+  const next = indent + '  ';
+  if (Array.isArray(value)) return `[\n${value.map(v => next + formatSpec(v, next)).join(',\n')}\n${indent}]`;
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined);
+  return `{\n${entries.map(([k, v]) => `${next}${JSON.stringify(k)}: ${formatSpec(v, next)}`).join(',\n')}\n${indent}}`;
+};
