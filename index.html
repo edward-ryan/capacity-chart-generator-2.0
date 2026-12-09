@@ -50,6 +50,41 @@
             font-weight: 500;
             font-style: normal;
         }
+        /* ── Motion ─────────────────────────────────────────────────────
+           Start screen: steps slide sideways (forward → from the right,
+           back → from the left); cards follow one after another.
+           Editor: header drops in, the step panel slides from the left,
+           the size bar rises from the bottom, the canvas settles last. */
+        :root { --cg-ease: cubic-bezier(.2, .8, .2, 1); }
+        @keyframes cg-in-right { from { opacity: 0; transform: translateX(40px); } }
+        @keyframes cg-in-left { from { opacity: 0; transform: translateX(-40px); } }
+        @keyframes cg-in-up { from { opacity: 0; transform: translateY(16px); } }
+        @keyframes cg-out-left { to { opacity: 0; transform: translateX(-32px); } }
+        @keyframes cg-out-right { to { opacity: 0; transform: translateX(32px); } }
+        @keyframes cg-out-up { to { opacity: 0; transform: translateY(-16px); } }
+        @keyframes cg-pick { 40% { transform: scale(1.015); } to { opacity: 0; transform: scale(1.04) translateY(-8px); } }
+        @keyframes cg-drop { from { transform: translateY(-100%); } }
+        @keyframes cg-from-left { from { transform: translateX(-100%); } }
+        @keyframes cg-from-bottom { from { transform: translateY(100%); } }
+        @keyframes cg-settle { from { opacity: 0; transform: translateY(48px) scale(.97); } }
+        @keyframes cg-fade { from { opacity: 0; } }
+        .cg-item { animation-duration: .44s; animation-timing-function: var(--cg-ease); animation-fill-mode: both; animation-delay: calc(var(--i, 0) * 45ms); }
+        .cg-enter-up .cg-item { animation-name: cg-in-up; }
+        .cg-enter-fwd .cg-item { animation-name: cg-in-right; }
+        .cg-enter-back .cg-item { animation-name: cg-in-left; }
+        .cg-leave-fwd .cg-item, .cg-leave-back .cg-item, .cg-exit .cg-item { animation-duration: .2s; animation-timing-function: ease-in; animation-delay: calc(var(--i, 0) * 15ms); }
+        .cg-leave-fwd .cg-item { animation-name: cg-out-left; }
+        .cg-leave-back .cg-item { animation-name: cg-out-right; }
+        .cg-exit .cg-item { animation-name: cg-out-up; }
+        .cg-exit .cg-item.cg-picked { animation-name: cg-pick; animation-duration: .32s; animation-delay: 0s; }
+        .cg-editor-in > header { animation: cg-drop .45s var(--cg-ease) both; }
+        .cg-editor-in aside { animation: cg-from-left .55s var(--cg-ease) .06s both; }
+        .cg-editor-in > footer { animation: cg-from-bottom .5s var(--cg-ease) .12s both; }
+        .cg-editor-in main { animation: cg-fade .3s ease-out .1s both; }
+        .cg-editor-in main > * { animation: cg-settle .6s var(--cg-ease) .22s both; }
+        @media (prefers-reduced-motion: reduce) {
+            .cg-item, .cg-editor-in > header, .cg-editor-in aside, .cg-editor-in > footer, .cg-editor-in main, .cg-editor-in main > * { animation: none !important; }
+        }
         body {
             margin: 0;
             padding: 0;

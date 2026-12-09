@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { ChartSettings, ChartType, CheckIssue, StepId } from './types';
 import { ChartPreview } from './components/ChartPreview';
 import { Brand, StartScreen } from './components/StartScreen';
@@ -75,6 +75,15 @@ const SizeInput = ({ label, value, onCommit }: { label: string; value: number; o
 
 const App: React.FC = () => {
   const [screen, setScreen] = useState<'start' | 'editor'>('start');
+  // The editor's entrance animation runs once each time it opens, then the class is
+  // removed so later re-renders of the preview never replay it.
+  const [intro, setIntro] = useState(false);
+  useLayoutEffect(() => {
+    if (screen !== 'editor') return;
+    setIntro(true);
+    const id = window.setTimeout(() => setIntro(false), 1100);
+    return () => window.clearTimeout(id);
+  }, [screen]);
   const [step, setStep] = useState<StepId>('data');
   const [lastSaved, setLastSaved] = useState(readAutosave);
   const [openNotes, setOpenNotes] = useState<string[]>([]);
@@ -180,7 +189,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-full flex flex-col bg-[#0f0f12] text-[#e4e4e7] min-w-0">
+    <div className={`${intro ? 'cg-editor-in ' : ''}h-screen w-full flex flex-col bg-[#0f0f12] text-[#e4e4e7] min-w-0 overflow-hidden`}>
       {/* Header: logo, steps, save state */}
       <header className="min-h-16 shrink-0 bg-[#18181b] border-b border-[#2e2e33] flex flex-wrap items-center justify-between gap-3 px-5 py-2">
         <button type="button" onClick={() => { setLastSaved(readAutosave()); setScreen('start'); }} aria-label="Back to start">

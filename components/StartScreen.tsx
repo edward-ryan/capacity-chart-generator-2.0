@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings, ChartType } from '../types';
 import { Icon } from './ui';
 import { parseSettingsFile } from '../lib/settingsFile';
@@ -12,6 +12,16 @@ interface StartScreenProps {
 }
 
 type GroupId = ChartTypeInfo['group'];
+
+/** Which way the content is moving: entering (up on load, forward, back) or leaving. */
+type Motion = 'enter-up' | 'enter-fwd' | 'enter-back' | 'leave-fwd' | 'leave-back' | 'exit';
+
+const LEAVE_MS = 240;
+const EXIT_MS = 340;
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Staggered entrance order for an element. */
+const order = (i: number) => ({ '--i': i } as React.CSSProperties);
 
 // Light theme, from the Figma start screens.
 const ink = '#130831', muted = '#5B5670', line = '#DAD6E8', accent = '#4B3F8F';
@@ -44,6 +54,27 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [useCase, setUseCase] = useState<GroupId | null>(null);
+  const [motion, setMotion] = useState<Motion>('enter-up');
+  const [picked, setPicked] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** Plays the leave animation, then swaps the step and plays the enter one. */
+  const goTo = (next: GroupId | null) => {
+    if (motion.startsWith('leave') || motion === 'exit') return;
+    const fwd = next !== null;
+    if (reducedMotion()) { setUseCase(next); return; }
+    setMotion(fwd ? 'leave-fwd' : 'leave-back');
+    timer.current = window.setTimeout(() => { setUseCase(next); setMotion(fwd ? 'enter-fwd' : 'enter-back'); }, LEAVE_MS);
+  };
+  /** Clears the start screen before the editor slides in. */
+  const exitThen = (id: string, then: () => void) => {
+    if (motion === 'exit') return;
+    if (reducedMotion()) { then(); return; }
+    setPicked(id);
+    setMotion('exit');
+    timer.current = window.setTimeout(then, EXIT_MS);
+  };
 
   const openFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -52,7 +83,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
     file.text().then(text => {
       const r = parseSettingsFile(text);
       if (r.error || !r.settings) setError(r.error || 'This file couldn’t be opened.');
-      else onOpen(r.settings, r.notes);
+      else exitThen('open', () => onOpen(r.settings!, r.notes));
     });
   };
 
@@ -69,7 +100,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
       </header>
 
-      <main className="w-full max-w-[1240px] self-center flex flex-col gap-7 px-6 pt-11 pb-10">
+      <main key={useCase ?? 'start'} className={`cg-${motion} w-full max-w-[1240px] self-center flex flex-col gap-7 px-6 pt-11 pb-10`}>
         {error && (
           <div role="alert" className="flex items-start gap-2 p-3 rounded border border-red-300 bg-red-50 text-[14px] text-red-800">
             <Icon name="error" className="!text-[16px]" />{error}
@@ -79,13 +110,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         {!group ? (
           <>
             <div className="flex flex-col gap-4">
-              <p className={label} style={{ color: accent }}>Step 1 of 2</p>
-              <h1 className="text-[28px] leading-[1.15] font-normal">What is the core use case for your data?</h1>
+              <p className={`${label} cg-item`} style={{ ...order(0), color: accent }}>Step 1 of 2</p>
+              <h1 className="text-[28px] leading-[1.15] font-normal cg-item" style={order(1)}>What is the core use case for your data?</h1>
             </div>
 
             {lastSaved && (
-              <button type="button" onClick={onContinue}
-                className="flex items-center justify-between gap-4 rounded-lg border bg-white px-4 py-3 text-left hover:border-[#4B3F8F]" style={{ borderColor: line }}>
+              <button type="button" onClick={() => exitThen('continue', onContinue)} style={{ ...order(2), borderColor: line }}
+                className="cg-item flex items-center justify-between gap-4 rounded-lg border bg-white px-4 py-3 text-left hover:border-[#4B3F8F]" >
                 <span className="text-[14px]">
                   <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
                   {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
@@ -95,11 +126,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {CHART_GROUPS.map(g => {
+              {CHART_GROUPS.map((g, gi) => {
                 const list = types(g.id);
                 const ready = list.filter(c => c.available).length;
                 return (
-                  <button key={g.id} type="button" onClick={() => setUseCase(g.id)} className={`group ${card} ${hover}`} style={{ borderColor: line }}>
+                  <button key={g.id} type="button" onClick={() => goTo(g.id)} className={`group cg-item ${card} ${hover}`} style={{ ...order(3 + gi), borderColor: line }}>
                     <h2 className="text-[24px] leading-[1.2] font-normal">{g.label}</h2>
                     <Placeholder />
                     <p className="text-[14px] leading-[1.6]" style={{ color: muted }}>{g.description}</p>
@@ -115,18 +146,24 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         ) : (
           <>
             <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setUseCase(null)} className={`${label} flex items-center gap-1 self-start hover:text-[#4B3F8F]`} style={{ color: muted }}>
-                <Icon name="arrow_back" className="!text-[16px]" />All use cases
-              </button>
-              <p className={label} style={{ color: accent }}>Step 2 of 2 · {group.label}</p>
-              <h1 className="text-[28px] leading-[1.15] font-normal">Which chart fits your data?</h1>
-              <p className="text-[14px] leading-[1.6] max-w-[640px]" style={{ color: muted }}>{group.description}</p>
+              {/* The back link shares the breadcrumb's row, and hangs in the margin on wide screens, so the heading never moves. */}
+              <div className="relative flex items-center gap-4 cg-item" style={order(0)}>
+                <button type="button" onClick={() => goTo(null)}
+                  className={`${label} flex items-center gap-1 whitespace-nowrap hover:text-[#4B3F8F] min-[1560px]:absolute min-[1560px]:right-full min-[1560px]:mr-10`} style={{ color: muted }}>
+                  <Icon name="arrow_back" className="!text-[16px]" />All use cases
+                </button>
+                <span aria-hidden="true" className="min-[1560px]:hidden" style={{ color: line }}>/</span>
+                <p className={label} style={{ color: accent }}>Step 2 of 2 · {group.label}</p>
+              </div>
+              <h1 className="text-[28px] leading-[1.15] font-normal cg-item" style={order(1)}>Which chart fits your data?</h1>
+              <p className="text-[14px] leading-[1.6] max-w-[640px] cg-item" style={{ ...order(2), color: muted }}>{group.description}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {types(group.id).map(c => (
-                <button key={c.id} type="button" disabled={!c.available} onClick={() => onPick(c.id as ChartType)}
-                  className={`${card} gap-4 ${c.available ? hover : 'opacity-50 cursor-not-allowed'}`} style={{ borderColor: line }}>
+              {types(group.id).map((c, ci) => (
+                <button key={c.id} type="button" disabled={!c.available} onClick={() => exitThen(c.id, () => onPick(c.id as ChartType))}
+                  className={`cg-item ${picked === c.id ? 'cg-picked' : ''} ${card} gap-4 ${c.available ? hover : 'cursor-not-allowed'}`} style={{ ...order(3 + ci), borderColor: line }}>
+                  <span className={`flex flex-col gap-4 flex-1 ${c.available ? '' : 'opacity-50'}`}>
                   <span className="flex flex-col gap-1.5">
                     <span className="text-[24px] leading-[1.2]">{c.name}</span>
                     {!c.available && <span className={label} style={{ color: muted }}>Coming soon</span>}
@@ -140,6 +177,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                       Up to {c.max.count} {c.max.noun === 'category' ? 'categories' : `${c.max.noun}s`}
                     </span>
                   )}
+                  </span>
                 </button>
               ))}
             </div>
