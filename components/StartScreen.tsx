@@ -148,13 +148,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                 const list = types(g.id);
                 const ready = list.filter(c => c.available).length;
                 return (
-                  <button key={g.id} type="button" onClick={() => goTo(g.id)} className={`group cg-item ${card} ${hover}`} style={{ ...order(3 + gi), borderColor: line }}>
+                  <button key={g.id} type="button" onClick={() => goTo(g.id)} className={`group cg-item ${card} ${hover}`} style={{ ...order(3 + gi), borderColor: line, display: 'grid', gridTemplateRows: 'subgrid', gridRow: 'span 4', rowGap: 20 }}>
                     <h2 className="text-[24px] leading-[1.2] font-normal">{g.label}</h2>
                     <UseCaseIcon id={g.id} />
                     <p className="text-[14px] leading-[1.6]" style={{ color: muted }}>{g.description}</p>
-                    <div className={`mt-auto flex items-center justify-between pt-4 border-t ${label}`} style={{ borderColor: line, color: muted }}>
-                      <span>{list.length} chart{list.length > 1 ? 's' : ''}{ready < list.length ? ` · ${ready} ready now` : ''}</span>
-                      <span className="flex items-center gap-1 group-hover:text-[#4B3F8F]" style={{ color: ink }}>Choose <Icon name="arrow_forward" className="!text-[16px]" /></span>
+                    <div className="pt-4 border-t flex items-start justify-between gap-4" style={{ borderColor: line }}>
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <span className={label} style={{ color: muted }}>{list.length} chart{list.length > 1 ? 's' : ''}{ready < list.length ? ` · ${ready} ready now` : ''}</span>
+                        <span className="text-[13px] leading-[1.45]" style={{ color: ink }}>{list.map(c => c.name).join(', ')}</span>
+                      </div>
+                      <span className={`${label} shrink-0 flex items-center gap-1 group-hover:text-[#4B3F8F]`} style={{ color: ink }}>Choose <Icon name="arrow_forward" className="!text-[16px]" /></span>
                     </div>
                   </button>
                 );
