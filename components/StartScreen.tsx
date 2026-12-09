@@ -32,12 +32,9 @@ const order = (i: number) => ({ '--i': i } as React.CSSProperties);
 const ink = '#130831', muted = '#5B5670', line = '#DAD6E8', accent = '#4B3F8F';
 const label = 'font-mono text-[11px] uppercase tracking-[0.08em]';
 
-/** “ChartGen v2.0” lockup beside the logo. Shared with the editor header. */
+/** Capacity logo. Shared with the editor header. */
 export const Brand: React.FC<{ dark?: boolean }> = ({ dark }) => (
-  <div className="flex items-center gap-[18px]">
-    <img src="/Capacity_Logo_White_2000w.svg" alt="Capacity" className="h-[22px] w-auto" style={dark ? undefined : { filter: 'brightness(0)' }} />
-    <span className={`font-mono text-[14px] uppercase tracking-[0.08em] leading-[12px] ${dark ? 'text-white' : ''}`}>ChartGen<br />v2.0</span>
-  </div>
+  <img src="/Capacity_Logo_White_2000w.svg" alt="Capacity Chart Generator" className="h-[22px] w-auto block" style={dark ? undefined : { filter: 'brightness(0)' }} />
 );
 
 
@@ -106,7 +103,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
       </header>
 
-      <main key={useCase ?? 'start'} className={`cg-${motion} w-full max-w-[1240px] self-center flex flex-col gap-7 px-6 pt-11 pb-10`}>
+      <main key={useCase ?? 'start'} className={`cg-${motion} w-full max-w-[1480px] self-center flex flex-col gap-7 px-6 pt-11 pb-10`}>
         {error && (
           <div role="alert" className="flex items-start gap-2 p-3 rounded border border-red-300 bg-red-50 text-[14px] text-red-800">
             <Icon name="error" className="!text-[16px]" />{error}
@@ -170,7 +167,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
               <p className="text-[14px] leading-[1.6] max-w-[640px] cg-item" style={{ ...order(2), color: muted }}>{group.description}</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 ${types(group.id).length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
               {types(group.id).map((c, ci) => (
                 <button key={c.id} type="button" disabled={!c.available} onClick={() => exitThen(c.id, () => onPick(c.id as ChartType))}
                   className={`cg-item ${picked === c.id ? 'cg-picked' : ''} ${card} gap-4 ${c.available ? hover : 'cursor-not-allowed'}`} style={{ ...order(3 + ci), borderColor: line }}>
