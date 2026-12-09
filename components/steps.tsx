@@ -13,7 +13,8 @@ import { bulletStyles, groupedStyles } from '../lib/draw/hbar';
 import { lineStyles } from '../lib/draw/line';
 import { ChartDataRow } from '../types';
 import { THEMES } from '../lib/themes';
-import { chartForAI, formatSpec, settingsToSpec } from '../lib/spec';
+import { chartForAI, embedCode, formatSpec, settingsToSpec } from '../lib/spec';
+import { exportFilename } from './ChartPreview';
 
 type Update = (patch: Partial<ChartSettings>, groupKey?: string) => void;
 
@@ -623,6 +624,13 @@ export const ExportStep: React.FC<StepProps & { onGo: (step: StepId) => void; on
           <CopyButton disabled={blocked} label="Copy spec" icon="data_object" text={() => formatSpec(settingsToSpec(s))} />
           <CopyButton disabled={blocked} label="Copy for AI" icon="content_copy" text={() => chartForAI(s)} />
           <Button className="col-span-2" disabled={blocked} onClick={() => onDownload('spec')}><Icon name="download" className="!text-[16px]" />Download spec</Button>
+        </div>
+      </Section>
+
+      <Section title="On a web page">
+        <p className="text-[14px] leading-[1.6] text-[#a1a1aa]">Code that places this chart on a Capacity web page. Put the spec and PNG from Download all (ZIP) next to the page. The PNG shows if the live chart can’t load.</p>
+        <div className="grid grid-cols-1">
+          <CopyButton disabled={blocked} label="Copy embed code" icon="code" text={() => embedCode(s, exportFilename(s), `${location.origin}/embed/capacity-chart.js`)} />
         </div>
       </Section>
     </div>

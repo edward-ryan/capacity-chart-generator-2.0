@@ -120,7 +120,9 @@
     <figure class="band" aria-labelledby="fig1-label">
       <div class="wrap">
         <div class="label mono"><span id="fig1-label">Figure 1</span><span>Share of staff, by answer</span></div>
-        <capacity-chart spec="ai-job-easier.spec.json"></capacity-chart>
+        <capacity-chart spec="ai-job-easier.spec.json">
+          <img src="ai-job-easier.png" width="2666" height="1500" style="display:block;width:100%;height:auto" alt="Stacked bar of staff agreement that AI makes their job easier: 23.4% strongly agree, 31.2% agree, 20.1% neutral, 15% disagree, 10.4% strongly disagree.">
+        </capacity-chart>
         <figcaption>
           <p>Answers to "AI makes my job easier", in scale order. Shares add up to 100.1% because each was rounded to one decimal place.</p>
           <details>
@@ -156,10 +158,12 @@
           <h2 id="how-label">How this chart is placed</h2>
         </div>
         <div>
-          <p>One script on the page, then one tag per chart, pointing at a spec file exported from ChartGen (Export step → Download spec) or written by an AI tool set up with the Capacity instructions.</p>
+          <p>One script on the page, then one tag per chart, pointing at a spec file exported from ChartGen or written by an AI tool set up with the Capacity instructions. ChartGen’s Export step has a Copy embed code button that writes this for you. The PNG inside the tag shows if the live chart can’t load.</p>
 <pre>&lt;script src="https://&lt;chartgen-site&gt;/embed/capacity-chart.js"&gt;&lt;/script&gt;
 
-&lt;capacity-chart spec="ai-job-easier.spec.json"&gt;&lt;/capacity-chart&gt;</pre>
+&lt;capacity-chart spec="ai-job-easier.spec.json"&gt;
+  &lt;img src="ai-job-easier.png" alt="…"&gt;
+&lt;/capacity-chart&gt;</pre>
           <p>The chart fills the width of its container and keeps its proportions. <a href="ai-job-easier.spec.json">View the spec file</a> · <a href="../">Chart tag test page</a></p>
         </div>
       </section>

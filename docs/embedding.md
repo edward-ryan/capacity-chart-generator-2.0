@@ -49,9 +49,12 @@ Put the chart's PNG from ChartGen inside the tag:
 
 ```html
 <capacity-chart spec="/charts/figure-3.spec.json">
-  <img src="/charts/figure-3.png" alt="Short description of the chart">
+  <img src="/charts/figure-3.png" width="1500" height="1500"
+       style="display:block;width:100%;height:auto" alt="Short description of the chart">
 </capacity-chart>
 ```
+
+Use the chart's canvas size for `width` and `height`, and keep the `style`: it keeps the picture fitted to the column even if the script never loads. **Copy embed code** in ChartGen's Export step writes all of this for you.
 
 The picture shows until the live chart is drawn, then the chart replaces it. If the script, the spec or the chart fails, the picture stays and no error box is shown to visitors (the reason still goes to the browser console).
 
