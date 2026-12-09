@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capacity-chart test page</title>
+<script src="./capacity-chart.js"></script>
+<style>
+  :root { --fg: #111; --muted: #666; --line: #ddd; --bg: #fff; --code: #f4f4f2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 'Basel Grotesk', system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 16px 96px; }
+  h1 { font: 500 32px/1.2 'Basel Classic', Georgia, serif; margin: 0 0 8px; }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 56px 0 16px; font-weight: 400; }
+  p { max-width: 68ch; margin: 0 0 12px; }
+  code, pre { font-family: 'Basel Grotesk Mono', ui-monospace, monospace; font-size: 13px; }
+  pre { background: var(--code); padding: 12px 16px; overflow-x: auto; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 32px 24px; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .narrow { max-width: 360px; }
+  .row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>&lt;capacity-chart&gt;</h1>
+  <p>Every chart on this page is drawn by the web component from a chart spec, with the same renderer as ChartGen. Each one should match the SVG that ChartGen downloads for the same spec. See <code>docs/embedding.md</code> in the repository for how to use it.</p>
+  <pre>&lt;script src="https://&lt;chartgen-site&gt;/embed/capacity-chart.js"&gt;&lt;/script&gt;
+&lt;capacity-chart spec="/charts/figure-3.json"&gt;&lt;/capacity-chart&gt;</pre>
+
+  <h2>1 · Loaded from spec files</h2>
+  <div class="grid">
+    <figure><capacity-chart spec="../spec/examples/bar.json"></capacity-chart><figcaption>bar.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/stacked.json"></capacity-chart><figcaption>stacked.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/donut.json"></capacity-chart><figcaption>donut.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/line.json"></capacity-chart><figcaption>line.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/bullet.json"></capacity-chart><figcaption>bullet.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/grouped.json"></capacity-chart><figcaption>grouped.json</figcaption></figure>
+    <figure><capacity-chart spec="../spec/examples/bubble.json"></capacity-chart><figcaption>bubble.json</figcaption></figure>
+  </div>
+
+  <h2>2 · Spec written inside the tag</h2>
+  <div class="row">
+    <figure>
+      <capacity-chart id="inline-wide">
+        <script type="application/json">
+        {
+          "spec": "capacity-chart/v1",
+          "type": "bar",
+          "title": "WHERE TEAMS SPEND THEIR WEEK",
+          "caption": "Share of working hours, average across respondents",
+          "source": "Source: Capacity Workplace Survey 2026",
+          "data": { "rows": [
+            { "label": "Meetings", "values": [31] },
+            { "label": "Focused work", "values": [27] },
+            { "label": "Email and chat", "values": [24] },
+            { "label": "Admin", "values": [11] },
+            { "label": "Learning", "values": [7] }
+          ] },
+          "highlight": { "row": "Focused work" },
+          "format": { "unit": "percent" },
+          "values": true,
+          "style": { "theme": "navy" },
+          "canvas": { "size": "wide" }
+        }
+        </script>
+      </capacity-chart>
+      <figcaption>Wide, navy theme, inline JSON</figcaption>
+    </figure>
+    <figure class="narrow">
+      <capacity-chart id="inline-donut">
+        <script type="application/json">
+        {
+          "spec": "capacity-chart/v1",
+          "type": "donut",
+          "title": "AI TOOLS IN DAILY USE",
+          "source": "Source: Capacity Workplace Survey 2026",
+          "data": { "rows": [ { "label": "Use daily", "values": [64] } ] },
+          "highlight": true,
+          "style": { "theme": "lilac" }
+        }
+        </script>
+      </capacity-chart>
+      <figcaption>Narrow column (360px), lilac theme</figcaption>
+    </figure>
+  </div>
+
+  <h2>3 · Set from code</h2>
+  <div class="grid">
+    <figure><capacity-chart id="from-code"></capacity-chart><figcaption>Set with <code>el.spec = { … }</code>; the button changes the data</figcaption>
+      <p><button type="button" id="change">Change the data</button></p></figure>
+  </div>
+
+  <h2>4 · A spec with a problem</h2>
+  <p>A stacked bar whose parts add up to more than 100%. The component refuses it and says why, instead of drawing a misleading chart.</p>
+  <div class="grid">
+    <figure>
+      <capacity-chart id="invalid">
+        <script type="application/json">
+        { "spec": "capacity-chart/v1", "type": "stacked", "title": "OVER 100",
+          "data": { "rows": [ { "label": "Agree", "values": [60] },
+                              { "label": "Neutral", "values": [30] },
+                              { "label": "Disagree", "values": [25] } ] } }
+        </script>
+      </capacity-chart>
+      <figcaption>Error message shown in place of the chart</figcaption>
+    </figure>
+    <figure><capacity-chart id="missing" spec="../spec/examples/no-such-file.json"></capacity-chart><figcaption>A spec file that doesn't exist</figcaption></figure>
+  </div>
+</main>
+<script>
+  const el = document.getElementById('from-code');
+  const base = {
+    spec: 'capacity-chart/v1', type: 'line',
+    title: 'WEEKLY ACTIVE USERS',
+    caption: 'Thousands of people, by platform',
+    source: 'Source: Capacity product analytics',
+    data: { series: ['Mobile', 'Desktop'], rows: [
+      { label: 'Jan', values: [42, 30] }, { label: 'Feb', values: [45, 31] },
+      { label: 'Mar', values: [51, 29] }, { label: 'Apr', values: [58, 28] },
+      { label: 'May', values: [63, 27] }, { label: 'Jun', values: [70, 26] }
+    ] },
+    highlight: { series: 'Mobile' },
+    style: { highlightColor: 'red' }
+  };
+  el.spec = base;
+  document.getElementById('change').addEventListener('click', () => {
+    const rows = base.data.rows.map(r => ({ label: r.label, values: r.values.map(v => Math.round(v * (0.7 + Math.random() * 0.6))) }));
+    el.spec = { ...base, data: { ...base.data, rows } };
+  });
+</script>
+</body>
+</html>

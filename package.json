@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.embed.config.ts",
+    "build:embed": "vite build -c vite.embed.config.ts",
     "lint": "tsc --noEmit",
     "preview": "vite preview",
     "test:specs": "node scripts/test-specs.mjs"

@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the site to `dist/` (Netlify runs this).
+`npm run build` writes the site to `dist/` (Netlify runs this), including the `<capacity-chart>` web component in `dist/embed/`.
 
 ## How it’s organized
 
@@ -28,6 +28,21 @@ npm run dev
 | `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
 | `lib/series.ts` | Multi-series data (line, bullet, grouped, bubble): series per type, names, highlight colors |
 | `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
+| `lib/renderer/` | The renderer: the one place charts are drawn. ChartGen and the web component both call it (`renderSVG`, `drawChart`, `checkChart`, `validateSpec`) |
+| `lib/spec/` | The chart spec (`capacity-chart/v1`): convert to and from ChartGen settings, check a spec, write the Copy for AI summary |
+| `lib/themes.ts` | The named color themes used by specs and the Style step |
+| `lib/openChart.ts` | Opens a chart spec or an older ChartGen chart file |
+| `embed/capacity-chart.ts` | The `<capacity-chart>` web component (built by `vite.embed.config.ts`) |
+| `public/spec/` | The spec's JSON Schema and an example spec for every chart type |
+| `public/embed/index.html` | Test page for the web component, at `/embed/` |
+| `docs/ai/` | Claude skill and ChatGPT instructions for writing chart specs, with test specs |
+| `docs/embedding.md` | How to place charts on Capacity's sites |
+
+## Chart specs
+
+A chart spec is a small JSON file that describes one chart: type, text, data, highlight, number format, theme and canvas size. ChartGen opens them (start screen → Paste spec or Open saved chart; or paste one into the Data step) and writes them (Export step → Copy spec, Copy for AI, Download spec; the ZIP includes one). AI tools set up with `docs/ai` write them, and `<capacity-chart>` draws them on other sites. The format is described by `public/spec/capacity-chart-v1.schema.json`.
+
+Specs are checked before anything is drawn. Small things are fixed and noted (a number written as text, a highlight given by name); anything that would make a misleading chart is refused with a plain reason, using the same rules as the chart picker.
 
 ## Adding a chart type
 
@@ -41,7 +56,9 @@ The layout check and SVG export pick up new chart types automatically, because t
 
 ## Testing
 
-Opening the site with `?test` in the URL exposes `window.__chartgen.load(settings)` and `window.__chartgen.check(settings)` for the stress-test suite.
+Opening the site with `?test` in the URL exposes `window.__chartgen` (`load`, `check`, `svg`, `roundtrip`, `renderSpec`, `sampleSpec`) for the stress-test, fingerprint and round-trip suites.
+
+`npm run test:specs` checks the example specs, the AI test specs and the skill's example against the validator and the JSON Schema, without a browser.
 
 ## Line chart rules
 
