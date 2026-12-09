@@ -42,6 +42,7 @@ export const createMockP5 = (width: number, height: number) => {
   let _vAlign = 'alphabetic';
   let _leading = 0;
   let _path: string[] = [];
+  let _dash: number[] = [];
   let _matrix = new DOMMatrix();
   const stack: any[] = [];
 
@@ -94,7 +95,9 @@ export const createMockP5 = (width: number, height: number) => {
     _renderer: true,
     width, height,
     CENTER: 'center', LEFT: 'left', RIGHT: 'right', TOP: 'top', BOTTOM: 'bottom', BASELINE: 'alphabetic',
-    BOLD: 'bold', NORMAL: 'normal', CLOSE,
+    BOLD: 'bold', NORMAL: 'normal', CLOSE, ROUND: 'round', SQUARE: 'square',
+    strokeJoin: () => {}, strokeCap: () => {},
+    drawingContext: { setLineDash: (arr: number[]) => { _dash = [...arr]; } },
     TWO_PI: Math.PI * 2, HALF_PI: Math.PI / 2, QUARTER_PI: Math.PI / 4, PI: Math.PI,
     radians: (d: number) => (d * Math.PI) / 180,
 
@@ -106,7 +109,7 @@ export const createMockP5 = (width: number, height: number) => {
     strokeWeight: (w: number) => { _sw = w; },
 
     line: (x1: number, y1: number, x2: number, y2: number) => {
-      appendEl(mkEl('line', { x1, y1, x2, y2, stroke: _stroke ?? 'none', 'stroke-width': _stroke ? _sw : undefined, fill: 'none' }));
+      appendEl(mkEl('line', { x1, y1, x2, y2, stroke: _stroke ?? 'none', 'stroke-width': _stroke ? _sw : undefined, fill: 'none', 'stroke-dasharray': _dash.length ? _dash.join(' ') : undefined }));
     },
     rect: (x: number, y: number, w: number, h: number) => {
       appendEl(mkEl('rect', { x, y, width: w, height: h, fill: _fill ?? 'none', stroke: _stroke ?? 'none', 'stroke-width': _stroke ? _sw : undefined }));
@@ -119,7 +122,7 @@ export const createMockP5 = (width: number, height: number) => {
     vertex: (x: number, y: number) => { _path.push(`${_path.length ? 'L' : 'M'} ${x} ${y}`); },
     endShape: (mode?: string) => {
       if (mode === CLOSE) _path.push('Z');
-      appendEl(mkEl('path', { d: _path.join(' '), fill: _fill ?? 'none', stroke: _stroke ?? 'none', 'stroke-width': _stroke ? _sw : undefined }));
+      appendEl(mkEl('path', { d: _path.join(' '), fill: _fill ?? 'none', stroke: _stroke ?? 'none', 'stroke-width': _stroke ? _sw : undefined, 'stroke-dasharray': _dash.length ? _dash.join(' ') : undefined, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
       _path = [];
     },
 
@@ -142,10 +145,10 @@ export const createMockP5 = (width: number, height: number) => {
       recordText(s, x, y);
     },
 
-    push: () => { stack.push({ _fill, _stroke, _sw, _fontSize, _fontFamily, _fontWeight, _hAlign, _vAlign, _leading, m: DOMMatrix.fromMatrix(_matrix) }); },
+    push: () => { stack.push({ _fill, _stroke, _sw, _fontSize, _fontFamily, _fontWeight, _hAlign, _vAlign, _leading, _dash: [..._dash], m: DOMMatrix.fromMatrix(_matrix) }); },
     pop: () => {
       const st = stack.pop(); if (!st) return;
-      ({ _fill, _stroke, _sw, _fontSize, _fontFamily, _fontWeight, _hAlign, _vAlign, _leading } = st);
+      ({ _fill, _stroke, _sw, _fontSize, _fontFamily, _fontWeight, _hAlign, _vAlign, _leading, _dash } = st);
       _matrix = st.m; syncFont();
     },
     translate: (x: number, y: number) => { _matrix = _matrix.translate(x, y); },

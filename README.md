@@ -21,11 +21,12 @@ npm run dev
 | `components/steps.tsx` | The five step panels |
 | `components/ChartPreview.tsx` | p5 canvas preview and PNG / SVG / ZIP / chart file downloads |
 | `lib/chartTypes.ts` | Chart type list, defaults, canvas presets, chart suggestion |
-| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts` draw each chart |
+| `lib/draw/` | Drawing code. `meta.ts` places title, caption and source the same way for every chart; `bar.ts`, `stacked.ts`, `donut.ts`, `line.ts` draw each chart |
 | `lib/draw/mockP5.ts` | Renders the same drawing code to SVG and records where text lands |
 | `lib/chartFit.ts` | Which chart types suit the data. Each type has a rule that returns suggested, works, caution (allowed, with a note) or blocked (would mislead) |
 | `lib/checks.ts` | Layout and data checks (text off the canvas, overlapping text, text on bars, totals) |
 | `lib/csv.ts`, `lib/settingsFile.ts` | CSV / paste import and chart file loading, with nothing dropped silently |
+| `lib/series.ts` | Multi-series data (line chart): up to 5 series, names, highlight colors |
 | `lib/format.ts` | Number formatting (1.05K, 1M, no float noise) |
 
 ## Adding a chart type
@@ -41,3 +42,11 @@ The layout check and SVG export pick up new chart types automatically, because t
 ## Testing
 
 Opening the site with `?test` in the URL exposes `window.__chartgen.load(settings)` and `window.__chartgen.check(settings)` for the stress-test suite.
+
+## Line chart rules
+
+- Always on white. Only the starred line's color can change, and only to colors with at least 3:1 contrast on white (blue by default, red, purple).
+- Up to 5 lines, same weight: starred line in the highlight color, then black, grey, dashed highlight, dashed black.
+- Same title, caption, source, margins and Y-axis treatment as the other charts, with light rule lines.
+- X labels thin out so they never overlap, always keeping the first and last.
+- Data: `value` is the first series, `more` holds series 2–5, `seriesNames` names them. CSV and paste import read every value column and use a header row as line names.

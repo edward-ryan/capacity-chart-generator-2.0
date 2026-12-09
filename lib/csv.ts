@@ -6,6 +6,12 @@ export interface ImportResult {
   skipped: { line: number; text: string; reason: string }[];
   headerSkipped: boolean;
   extraColumns: boolean;
+  /** Names from the header row for each value column, when there was one. */
+  seriesNames?: string[];
+  /** Number of value columns found (1–5 are used). */
+  seriesCount: number;
+  /** Extra value cells that were blank or not numbers and were set to 0. */
+  zeroedCells: number;
 }
 
 /** Splits one line, respecting quotes ("Smith, Jane",45). */
@@ -46,7 +52,7 @@ const detectDelimiter = (lines: string[]): string => {
 export const parseTable = (text: string): ImportResult => {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const delim = detectDelimiter(lines.filter(l => l.trim()));
-  const result: ImportResult = { rows: [], skipped: [], headerSkipped: false, extraColumns: false };
+  const result: ImportResult = { rows: [], skipped: [], headerSkipped: false, extraColumns: false, seriesCount: 1, zeroedCells: 0 };
 
   let firstContentLine = true;
   lines.forEach((line, i) => {
@@ -63,6 +69,7 @@ export const parseTable = (text: string): ImportResult => {
     if (isNaN(value)) {
       if (firstContentLine) {
         result.headerSkipped = true;
+        result.seriesNames = cells.slice(1, 6).map(c => c.trim());
       } else {
         result.skipped.push({ line: lineNo, text: line, reason: `“${cells[1]}” isn’t a number` });
       }
@@ -70,17 +77,21 @@ export const parseTable = (text: string): ImportResult => {
       return;
     }
     firstContentLine = false;
-    result.rows.push({ label: cells[0], value });
+    const more = cells.slice(2, 6).map(c => parseLooseNumber(c)).map(n => { if (isNaN(n)) { result.zeroedCells++; return 0; } return n; });
+    result.seriesCount = Math.max(result.seriesCount, 1 + cells.slice(2, 6).filter(c => c !== '').length);
+    result.rows.push(more.length ? { label: cells[0], value, more } : { label: cells[0], value });
   });
   return result;
 };
 
-export const describeImport = (r: ImportResult): string[] => {
+export const describeImport = (r: ImportResult, multiSeries = false): string[] => {
   const msgs: string[] = [];
   msgs.push(`Imported ${r.rows.length} row${r.rows.length === 1 ? '' : 's'}.`);
-  if (r.headerSkipped) msgs.push('The first row looked like a header, so it was skipped.');
+  if (r.headerSkipped) msgs.push(multiSeries && r.seriesCount > 1 ? 'The first row was used as line names.' : 'The first row looked like a header, so it was skipped.');
   r.skipped.slice(0, 5).forEach(s => msgs.push(`Line ${s.line} skipped: ${s.reason}.`));
   if (r.skipped.length > 5) msgs.push(`${r.skipped.length - 5} more lines skipped.`);
-  if (r.extraColumns) msgs.push('Only the first value column was used. Charts with more than one series are coming.');
+  if (r.extraColumns && !multiSeries) msgs.push('Only the first value column was used. A line chart can show up to 5 columns.');
+  if (multiSeries && r.zeroedCells) msgs.push(`${r.zeroedCells} empty or non-number cell${r.zeroedCells > 1 ? 's were' : ' was'} set to 0. Check the data grid.`);
+  if (multiSeries && r.seriesCount > 1) msgs.push(`Found ${Math.min(r.seriesCount, 5)} series${r.seriesCount > 5 ? ' (only the first 5 are used)' : ''}.`);
   return msgs;
 };

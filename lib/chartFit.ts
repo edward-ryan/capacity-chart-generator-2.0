@@ -57,7 +57,11 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
     if (v < 0 || v > 100) return { level: 'blocked', reason: `A donut shows a value out of 100%, and this one is ${formatPlain(v)}.` };
     return null;
   },
-  line: data => (data.length < 3 ? { level: 'caution', reason: 'A line chart needs at least three points to show a trend.' } : null),
+  line: data => {
+    if (data.some(r => r.value < 0 || (r.more || []).some(v => v < 0))) return { level: 'blocked', reason: 'Some values are negative, and the line chart starts at 0.' };
+    if (data.length < 3) return { level: 'caution', reason: 'A line chart needs at least three points to show a trend.' };
+    return null;
+  },
   bullet: () => null,
   grouped: () => null,
   bubble: () => null,
@@ -65,7 +69,7 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
 
 export const isSampleData = (s: ChartSettings) => {
   const sample = SAMPLE_DATA[s.chartType];
-  return s.data.length === sample.length && s.data.every((r, i) => r.label === sample[i].label && r.value === sample[i].value);
+  return s.data.length === sample.length && s.data.every((r, i) => r.label === sample[i].label && r.value === sample[i].value && (r.more || []).join() === (sample[i].more || []).join());
 };
 
 /** Fit for every chart type, for the current data. Sample data fits everything, since it's swapped on switch. */
@@ -77,9 +81,11 @@ export const assessAll = (s: ChartSettings): Record<ChartTypeId, Fit> => {
     return out;
   }
   const suggestion = suggestChart(s.data);
+  const multi = s.data.some(r => (r.more || []).length > 0) && (s.seriesNames?.length || 1) > 1;
   ids.forEach(id => {
     const problem = RULES[id](s.data);
     if (problem) out[id] = problem;
+    else if (multi && id !== 'line') out[id] = { level: 'caution', reason: 'Your data has more than one series. This chart shows only the first.' };
     else out[id] = { level: 'works' };
   });
   // Mark the suggestion, falling back to a type that's ready now.

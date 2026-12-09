@@ -2,7 +2,7 @@ import { cleanNumber, formatValue } from '../format';
 import { DrawCtx, setFont, wrapText, ellipsize, maxWidth, short, widestWord } from './common';
 import { drawMeta } from './meta';
 
-const niceStep = (maxValue: number, density: number) => {
+export const niceStep = (maxValue: number, density: number) => {
   const targetTicks = density === 0 ? 3 : density === 2 ? 10 : 6;
   const rawStep = maxValue / targetTicks;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));

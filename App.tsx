@@ -9,6 +9,7 @@ import { CANVAS_PRESETS, CUSTOM_MAX, CUSTOM_MIN, DEFAULT_SETTINGS, getCanvasDime
 import { runChecks, summarize } from './lib/checks';
 import { parseSettingsFile, serializeSettings } from './lib/settingsFile';
 import { assessCurrent, toPercentages } from './lib/chartFit';
+import { seriesCount } from './lib/series';
 import { chartInfo } from './lib/chartTypes';
 
 const STEPS: { id: StepId; label: string }[] = [
@@ -209,7 +210,7 @@ const App: React.FC = () => {
 
       <div className="flex-1 min-h-0 flex flex-col md:flex-row">
         {/* Step panel */}
-        <aside className="md:w-[400px] shrink-0 bg-[#18181b] border-b md:border-b-0 md:border-r border-[#2e2e33] flex flex-col max-h-[55vh] md:max-h-none">
+        <aside className={`${s.chartType === 'line' && seriesCount(s) > 3 ? 'md:w-[520px]' : 'md:w-[400px]'} shrink-0 transition-[width] bg-[#18181b] border-b md:border-b-0 md:border-r border-[#2e2e33] flex flex-col max-h-[55vh] md:max-h-none`}>
           <div ref={panelRef} className="flex-1 overflow-y-auto p-5">
             {openNotes.length > 0 && (
               <div role="status" className="mb-4 rounded border border-[#3a3a40] bg-[#202023] p-2.5 font-mono text-[11px] text-[#c7c3dc] space-y-1">

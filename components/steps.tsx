@@ -7,6 +7,9 @@ import { describeImport, parseTable } from '../lib/csv';
 import { cleanNumber, formatPlain, parseLooseNumber } from '../lib/format';
 import { summarize } from '../lib/checks';
 import { assessAll, assessCurrent, bestAlternative, isSampleData } from '../lib/chartFit';
+import { LINE_HIGHLIGHTS, MAX_SERIES, seriesCount, seriesName, seriesValue, withSeriesValue } from '../lib/series';
+import { lineStyles } from '../lib/draw/line';
+import { ChartDataRow } from '../types';
 
 type Update = (patch: Partial<ChartSettings>, groupKey?: string) => void;
 
@@ -68,13 +71,13 @@ const FitBanner: React.FC<{ s: ChartSettings } & FitActions> = ({ s, onSwitch, o
 };
 
 /** Number field that lets people type freely ("-", "1.") and only commits real numbers. */
-const ValueInput = ({ value, onChange, suffix, label, invalid }: { value: number; onChange: (v: number) => void; suffix?: string; label: string; invalid?: boolean }) => {
+const ValueInput = ({ value, onChange, suffix, label, invalid, width = 'w-24 shrink-0', compact }: { value: number; onChange: (v: number) => void; suffix?: string; label: string; invalid?: boolean; width?: string; compact?: boolean }) => {
   const [draft, setDraft] = useState(String(value));
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setDraft(String(value)); }, [value]);
   const bad = draft.trim() !== '' && isNaN(parseLooseNumber(draft));
   return (
-    <div className="relative w-24 shrink-0">
+    <div className={`relative ${width}`}>
       <input
         type="text"
         inputMode="decimal"
@@ -88,9 +91,87 @@ const ValueInput = ({ value, onChange, suffix, label, invalid }: { value: number
           const n = parseLooseNumber(e.target.value);
           if (!isNaN(n)) onChange(n);
         }}
-        className={`${inputCls} text-right ${suffix ? 'pr-6' : ''} ${bad || invalid ? '!border-red-700' : ''}`}
+        className={`${inputCls} text-right ${compact ? '!px-1.5 !text-[11px]' : ''} ${suffix ? 'pr-6' : ''} ${bad || invalid ? '!border-red-700' : ''}`}
       />
       {suffix && <span className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#a1a1aa] pointer-events-none">{suffix}</span>}
+    </div>
+  );
+};
+
+/** Small sample of each line's style, for the series list. */
+const LineSwatch = ({ color, dashed }: { color: string; dashed: boolean }) => (
+  <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
+    <line x1="1" y1="5" x2="27" y2="5" stroke={color === '#000000' ? '#e4e4e7' : color} strokeWidth="3" strokeDasharray={dashed ? '6 4' : undefined} />
+  </svg>
+);
+
+/** Data grid for the line chart: one column per line (series), up to 5. */
+const LineDataGrid: React.FC<{ s: ChartSettings; update: Update }> = ({ s, update }) => {
+  const count = seriesCount(s);
+  const names = Array.from({ length: count }, (_, j) => s.seriesNames?.[j] ?? `Series ${j + 1}`);
+  const highlighted = Math.min(Math.max(0, s.highlightedIndex ?? 0), count - 1);
+  const styles = lineStyles(count, highlighted, s.lineHighlightColor || LINE_HIGHLIGHTS[0].hex);
+  const rows = s.data;
+
+  const setName = (j: number, v: string) => { const n = [...names]; n[j] = v; update({ seriesNames: n }, `series-${j}`); };
+  const addSeries = () => update({ seriesNames: [...names, `Series ${count + 1}`], data: rows.map(r => withSeriesValue(r, count, 0)) });
+  const removeSeries = (j: number) => {
+    const data: ChartDataRow[] = rows.map(r => {
+      const vals = Array.from({ length: count }, (_, i) => seriesValue(r, i)).filter((_, i) => i !== j);
+      return vals.length > 1 ? { label: r.label, value: vals[0], more: vals.slice(1) } : { label: r.label, value: vals[0] ?? 0 };
+    });
+    const h = highlighted === j ? 0 : highlighted > j ? highlighted - 1 : highlighted;
+    update({ seriesNames: names.filter((_, i) => i !== j), data, highlightedIndex: h });
+  };
+  const setCell = (i: number, j: number, v: number) => update({ data: rows.map((r, k) => (k === i ? withSeriesValue(r, j, v) : r)) }, `cell-${i}-${j}`);
+  const setLabel = (i: number, v: string) => update({ data: rows.map((r, k) => (k === i ? { ...r, label: v } : r)) }, `label-${i}`);
+  const addRow = () => update({ data: [...rows, { label: '', value: 0, ...(count > 1 ? { more: Array(count - 1).fill(0) } : {}) }] });
+  const removeRow = (i: number) => update({ data: rows.filter((_, k) => k !== i) });
+  const valueW = 'flex-1 min-w-0';
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <Label>Lines ({count} of {MAX_SERIES})</Label>
+        {names.map((name, j) => (
+          <div key={j} className="flex gap-1.5 items-center">
+            <button type="button" onClick={() => update({ highlightedIndex: j })} aria-pressed={highlighted === j} aria-label={`Highlight ${name || `line ${j + 1}`}`}
+              className={`p-1.5 rounded ${highlighted === j ? 'text-[#BFB9DA]' : 'text-zinc-600 hover:text-zinc-400'}`}>
+              <span aria-hidden="true" className="material-symbols-outlined select-none !text-[18px]" style={highlighted === j ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
+            </button>
+            <LineSwatch {...styles[j]} />
+            <input aria-label={`Name for line ${j + 1}`} value={name} onChange={e => setName(j, e.target.value)} className={`${inputCls} flex-1 min-w-0`} />
+            <button type="button" disabled={count === 1} onClick={() => removeSeries(j)} aria-label={`Remove line ${j + 1}`} className="p-1.5 text-zinc-600 hover:text-red-400 disabled:invisible">
+              <Icon name="close" className="!text-[18px]" />
+            </button>
+          </div>
+        ))}
+        {count < MAX_SERIES && <Button onClick={addSeries}><Icon name="add" className="!text-[16px]" />Add line</Button>}
+        <p className="font-mono text-[11px] text-[#a1a1aa]">Star the line to highlight. It’s drawn in the highlight color, on top.</p>
+      </div>
+
+      <div className="space-y-2" role="table" aria-label="Chart data">
+        <div role="row" className="flex gap-1.5 items-center font-mono text-[10px] uppercase tracking-wider text-[#a1a1aa]">
+          <span className="w-[88px] shrink-0 pl-1">Date</span>
+          {names.map((n, j) => <span key={j} className={`${valueW} truncate text-right pr-1`} title={n}>{n || `Line ${j + 1}`}</span>)}
+          <span className="w-[30px] shrink-0" />
+        </div>
+        {rows.map((row, i) => (
+          <div key={i} role="row" className="flex gap-1.5 items-center">
+            <input aria-label={`Date or period for row ${i + 1}`} value={row.label} onChange={e => setLabel(i, e.target.value)} className={`${inputCls} !w-[88px] shrink-0 !px-2 !text-[11px]`} />
+            {names.map((n, j) => (
+              <ValueInput key={j} width={valueW} compact={count > 2} label={`${n || `Line ${j + 1}`}, row ${i + 1}`} value={seriesValue(row, j)} invalid={seriesValue(row, j) < 0} onChange={v => setCell(i, j, v)} />
+            ))}
+            <button type="button" onClick={() => removeRow(i)} aria-label={`Remove row ${i + 1}`} className="p-1.5 text-zinc-600 hover:text-red-400">
+              <Icon name="close" className="!text-[18px]" />
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={addRow} className="w-full p-3 border border-dashed border-[#2e2e33] rounded font-mono text-[11px] text-[#a1a1aa] hover:border-[#BFB9DA] hover:text-[#BFB9DA] uppercase tracking-widest">
+          + Add row
+        </button>
+        <p className="font-mono text-[11px] text-[#a1a1aa]">{rows.length} points. Labels can be months, years, dates or durations like 1:30.</p>
+      </div>
     </div>
   );
 };
@@ -118,10 +199,19 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
   };
   const addRow = () => update({ data: [...rows, { label: `Value ${rows.length + 1}`, value: 0 }] });
 
+  const isLine = s.chartType === 'line';
   const applyImport = (text: string) => {
     const r = parseTable(text);
-    setImportMsgs(describeImport(r));
-    if (r.rows.length) update({ data: r.rows, highlightedIndex: -1 });
+    setImportMsgs(describeImport(r, isLine));
+    if (!r.rows.length) return;
+    if (isLine) {
+      const count = Math.min(MAX_SERIES, r.seriesCount);
+      const names = Array.from({ length: count }, (_, j) => r.seriesNames?.[j] || `Series ${j + 1}`);
+      const data = r.rows.map(row => ({ ...row, more: row.more?.slice(0, count - 1) }));
+      update({ data, seriesNames: names, highlightedIndex: 0 });
+    } else {
+      update({ data: r.rows.map(({ label, value }) => ({ label, value })), highlightedIndex: -1 });
+    }
   };
   const onCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -139,6 +229,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
         <p className="font-mono text-[12px] leading-relaxed text-[#a1a1aa]">
           {isDonut ? 'A donut shows one value out of 100%.'
             : s.chartType === 'stacked' ? 'Enter shares that add up to 100%.'
+            : isLine ? 'Add a row for each date or period, and a column for each line.'
             : 'Enter a label and value for each category. Star one to make it wider.'}
         </p>
       </div>
@@ -151,8 +242,8 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
 
       {pasteOpen && (
         <div className="space-y-2">
-          <Label htmlFor="paste-area">Paste two columns from a spreadsheet: label, value</Label>
-          <textarea id="paste-area" rows={5} value={pasted} onChange={e => setPasted(e.target.value)} className={`${inputCls} resize-y`} placeholder={'Curious\t35\nOptimistic\t20'} />
+          <Label htmlFor="paste-area">{isLine ? 'Paste from a spreadsheet: dates, then one column per line. A header row names the lines.' : 'Paste two columns from a spreadsheet: label, value'}</Label>
+          <textarea id="paste-area" rows={5} value={pasted} onChange={e => setPasted(e.target.value)} className={`${inputCls} resize-y`} placeholder={isLine ? 'Month\tMobile\tDesktop\nAug 25\t80000\t42000' : 'Curious\t35\nOptimistic\t20'} />
           <div className="flex gap-2">
             <Button variant="primary" disabled={!pasted.trim()} onClick={() => { applyImport(pasted); setPasted(''); setPasteOpen(false); }}>Replace data</Button>
             <Button variant="ghost" onClick={() => setPasteOpen(false)}>Cancel</Button>
@@ -170,6 +261,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
       <FitBanner s={s} onSwitch={onSwitch} onConvert={onConvert} />
       <IssueList issues={stepIssues} />
 
+      {isLine ? <LineDataGrid s={s} update={update} /> : (<>
       <div className="space-y-2" role="table" aria-label="Chart data">
         {visibleRows.map((row, i) => (
           <div key={i} role="row" className="flex gap-1.5 items-center group">
@@ -233,6 +325,7 @@ export const DataStep: React.FC<StepProps & FitActions> = ({ s, update, issues, 
           {isDonut ? 'Use highlight color' : 'Use highlight color on the starred row'}
         </label>
       )}
+      </>)}
     </div>
   );
 };
@@ -281,7 +374,7 @@ export const TextStep: React.FC<StepProps> = ({ s, update, issues }) => (
     <Field label="Source" htmlFor="f-source" show={s.showSource} onToggle={() => update({ showSource: !s.showSource })}>
       <textarea id="f-source" rows={2} className={`${inputCls} resize-none`} value={s.source} onChange={e => update({ source: e.target.value })} />
     </Field>
-    {s.chartType === 'bar' && (
+    {(s.chartType === 'bar' || s.chartType === 'line') && (
       <>
         <Field label="Y-axis title" htmlFor="f-ytitle" show={s.showYAxisTitle} onToggle={() => update({ showYAxisTitle: !s.showYAxisTitle })}>
           <input id="f-ytitle" className={`${inputCls} uppercase`} value={s.yAxisTitle} onChange={e => update({ yAxisTitle: e.target.value })} />
@@ -324,14 +417,32 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
         <h2 className="text-[16px] font-mono font-normal">Set the look</h2>
       </div>
       <IssueList issues={issues.filter(i => i.step === 'style')} />
-      <Section title="Color">
-        <Label>Light</Label>
-        <div className="grid grid-cols-3 gap-2">{LIGHT.map(swatch)}</div>
-        <Label>Dark</Label>
-        <div className="grid grid-cols-3 gap-2">{DARK.map(swatch)}</div>
-      </Section>
+      {s.chartType === 'line' ? (
+        <Section title="Color">
+          <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">Line charts use a white background so every line keeps good contrast. Choose the color of the starred line.</p>
+          <div role="radiogroup" aria-label="Highlight line color" className="grid grid-cols-3 gap-2">
+            {LINE_HIGHLIGHTS.map(c => {
+              const sel = (s.lineHighlightColor || LINE_HIGHLIGHTS[0].hex) === c.hex;
+              return (
+                <button key={c.hex} type="button" role="radio" aria-checked={sel} onClick={() => update({ lineHighlightColor: c.hex })}
+                  className={`h-10 rounded border flex items-center gap-2 px-2.5 bg-white ${sel ? 'ring-2 ring-[#BFB9DA] border-transparent' : 'border-[#2e2e33] hover:border-[#a1a1aa]'}`}>
+                  <span className="w-6 h-1 rounded-full" style={{ backgroundColor: c.hex }} />
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#130831]">{c.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+      ) : (
+        <Section title="Color">
+          <Label>Light</Label>
+          <div className="grid grid-cols-3 gap-2">{LIGHT.map(swatch)}</div>
+          <Label>Dark</Label>
+          <div className="grid grid-cols-3 gap-2">{DARK.map(swatch)}</div>
+        </Section>
+      )}
 
-      {s.chartType === 'bar' && (
+      {(s.chartType === 'bar' || s.chartType === 'line') && (
         <>
           <Section title="Numbers">
             <Label>Unit</Label>
@@ -340,20 +451,20 @@ export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
             <Label>Large numbers</Label>
             <Segmented label="Large numbers" value={s.abbreviateNumbers === false ? 'full' : 'short'} onChange={v => update({ abbreviateNumbers: v === 'short' })}
               options={[{ value: 'short', label: '1.2M' }, { value: 'full', label: '1,200,000' }]} />
-            <div className="flex items-center justify-between"><Label>Values on bars</Label><ShowToggle active={s.showBarValues} onClick={() => update({ showBarValues: !s.showBarValues })} label="values on bars" /></div>
+            {s.chartType === 'bar' && <div className="flex items-center justify-between"><Label>Values on bars</Label><ShowToggle active={s.showBarValues} onClick={() => update({ showBarValues: !s.showBarValues })} label="values on bars" /></div>}
           </Section>
           <Section title="Y axis">
             <div className="flex items-center justify-between"><Label>Axis numbers</Label><ShowToggle active={s.showYAxisLabels} onClick={() => update({ showYAxisLabels: !s.showYAxisLabels })} label="axis numbers" /></div>
-            <Segmented label="Axis numbers" disabled={!s.showYAxisLabels} value={s.yAxisLabelMode} onChange={v => update({ yAxisLabelMode: v })}
-              options={[{ value: 'startEnd', label: 'Start/End' }, { value: 'continuous', label: 'Every other' }]} />
+            {s.chartType === 'bar' && <Segmented label="Axis numbers" disabled={!s.showYAxisLabels} value={s.yAxisLabelMode} onChange={v => update({ yAxisLabelMode: v })}
+              options={[{ value: 'startEnd', label: 'Start/End' }, { value: 'continuous', label: 'Every other' }]} />}
             <Label>Tick density</Label>
             <Segmented label="Tick density" value={String(s.yAxisDensity) as '0' | '1' | '2'} onChange={v => update({ yAxisDensity: parseInt(v) })}
               options={[{ value: '0', label: 'Less' }, { value: '1', label: 'Medium' }, { value: '2', label: 'More' }]} />
           </Section>
-          <Section title="X labels">
+          {s.chartType === 'bar' && <Section title="X labels">
             <Segmented label="X label style" value={s.showAngledLabels ? 'angled' : 'flat'} onChange={v => update({ showAngledLabels: v === 'angled' })}
               options={[{ value: 'angled', label: 'Angled' }, { value: 'flat', label: 'Horizontal' }]} />
-          </Section>
+          </Section>}
         </>
       )}
 

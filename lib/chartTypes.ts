@@ -37,7 +37,7 @@ export const CHART_TYPES: ChartTypeInfo[] = [
   { id: 'bullet', name: 'Bullet chart', group: 'compare', tag: '2 dimensions', use: 'Compare two shared measures across subcategories.', example: 'Survey answers from exhibit attendees vs performing arts attendees.', max: { count: 12, noun: 'category' }, available: false },
   { id: 'bubble', name: 'Bubble matrix', group: 'compare', tag: '3+ dimensions', use: 'Compare categories across many dimensions at once.', example: 'Most common sources of event awareness, by age group.', max: { count: 10, noun: 'row' }, available: false },
   { id: 'grouped', name: 'Grouped bar', group: 'compare', tag: '3 dimensions · use sparingly', use: 'Compare a few values within each group.', example: 'Conversion rates on mobile, desktop and tablet.', max: { count: 6, noun: 'group' }, available: false },
-  { id: 'line', name: 'Line chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 6, noun: 'line' }, available: false },
+  { id: 'line', name: 'Line chart', group: 'time', tag: 'One or more metrics over time', use: 'Show trends over time, with up to 5 lines.', example: 'Monthly search volume across 3 years, to see seasonal effects.', max: { count: 5, noun: 'line' }, available: true },
 ];
 
 export const chartInfo = (id: ChartTypeId) => CHART_TYPES.find(c => c.id === id)!;
@@ -59,9 +59,24 @@ export const SAMPLE_DATA: Record<ChartType, ChartDataRow[]> = {
     { label: 'Overwhelmed', value: 8 },
     { label: 'Uninterested', value: 4 },
   ],
+  line: [
+    { label: 'Aug 25', value: 80000, more: [42000] },
+    { label: 'Sep 25', value: 125000, more: [70000] },
+    { label: 'Oct 25', value: 95000, more: [68000] },
+    { label: 'Nov 25', value: 90000, more: [70000] },
+    { label: 'Dec 25', value: 98000, more: [55000] },
+    { label: 'Jan 26', value: 100000, more: [82000] },
+    { label: 'Feb 26', value: 70000, more: [69000] },
+    { label: 'Mar 26', value: 88000, more: [71000] },
+    { label: 'Apr 26', value: 85000, more: [50000] },
+    { label: 'May 26', value: 125000, more: [70000] },
+    { label: 'Jun 26', value: 88000, more: [60000] },
+    { label: 'Jul 26', value: 120000, more: [62000] },
+    { label: 'Aug 26', value: 81000, more: [49000] },
+  ],
 };
 
-export const SAMPLE_HIGHLIGHT: Record<ChartType, number> = { bar: 3, donut: 0, stacked: 3 };
+export const SAMPLE_HIGHLIGHT: Record<ChartType, number> = { bar: 3, donut: 0, stacked: 3, line: 0 };
 
 export const DEFAULT_SETTINGS: ChartSettings = {
   chartType: 'bar',
@@ -91,6 +106,8 @@ export const DEFAULT_SETTINGS: ChartSettings = {
   contentColor: '#000000',
   unitType: 'none',
   abbreviateNumbers: true,
+  seriesNames: ['Series 1'],
+  lineHighlightColor: '#1360F9',
   innerRadius: 300,
   outerRadius: 500,
 };
@@ -102,10 +119,17 @@ export const settingsForNewChart = (type: ChartType, withSample: boolean): Chart
   highlightedIndex: withSample ? SAMPLE_HIGHLIGHT[type] : -1,
   useHighlightColor: type === 'stacked',
   showCaption: type !== 'donut' && type !== 'stacked',
+  ...(type === 'line' ? {
+    title: 'MOBILE CARRIES THE MAJORITY OF SESSIONS',
+    caption: 'Monthly sessions by device, sample data',
+    showCaption: true,
+    seriesNames: withSample ? ['Mobile', 'Desktop'] : ['Series 1'],
+    highlightedIndex: 0,
+  } : {}),
 });
 
 const sameData = (a: ChartDataRow[], b: ChartDataRow[]) =>
-  a.length === b.length && a.every((r, i) => r.label === b[i].label && r.value === b[i].value);
+  a.length === b.length && a.every((r, i) => r.label === b[i].label && r.value === b[i].value && (r.more || []).join() === (b[i].more || []).join());
 
 /**
  * Switching chart type keeps the person's data. Only untouched sample data
@@ -115,8 +139,14 @@ export const switchChartType = (s: ChartSettings, type: ChartType): Partial<Char
   if (type === s.chartType) return {};
   const usingSample = sameData(s.data, SAMPLE_DATA[s.chartType]);
   if (usingSample) {
-    return { chartType: type, data: SAMPLE_DATA[type].map(r => ({ ...r })), highlightedIndex: SAMPLE_HIGHLIGHT[type] };
+    return {
+      chartType: type,
+      data: SAMPLE_DATA[type].map(r => ({ ...r })),
+      highlightedIndex: SAMPLE_HIGHLIGHT[type],
+      ...(type === 'line' ? { seriesNames: ['Mobile', 'Desktop'] } : {}),
+    };
   }
+  if (type === 'line') return { chartType: type, highlightedIndex: 0 };
   return { chartType: type };
 };
 
@@ -147,7 +177,7 @@ export const suggestChart = (data: ChartDataRow[]): { id: ChartTypeId; fallback:
   const looksLikeDates = data.length >= 3 && data.filter(r =>
     /\b(19|20)\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bq[1-4]\b|^\d{1,2}[/-]\d{1,2}/i.test(r.label)).length >= data.length * 0.7;
   if (looksLikeDates) {
-    return { id: 'line', fallback: 'bar', reason: 'Your labels look like dates, so a line chart is suggested. Until it’s ready, a varied width bar works.' };
+    return { id: 'line', fallback: 'line', reason: 'Your labels look like dates, so a line chart is suggested.' };
   }
   if (data.length === 1 && data[0].value >= 0 && data[0].value <= 100) {
     return { id: 'donut', fallback: 'donut', reason: 'You have one value out of 100, so a donut is suggested.' };
