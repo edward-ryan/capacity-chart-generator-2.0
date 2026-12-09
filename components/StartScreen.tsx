@@ -117,22 +117,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
               <h1 className="text-[28px] leading-[1.15] font-normal cg-item" style={order(1)}>What is the core use case for your data?</h1>
             </div>
 
-            {lastSaved && (
-              <div className="cg-item flex items-stretch rounded-lg border bg-white hover:border-[#4B3F8F] transition-colors" style={{ ...order(2), borderColor: line }}>
-                <button type="button" onClick={() => exitThen('continue', onContinue)} className="flex-1 min-w-0 flex items-center justify-between gap-4 px-4 py-3 text-left">
-                  <span className="text-[14px] min-w-0">
-                    <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
-                    {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
-                  </span>
-                  <span className={`${label} shrink-0`} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
-                </button>
-                <button type="button" onClick={onClearSaved} aria-label="Clear the autosaved chart"
-                  className={`${label} shrink-0 border-l px-4 flex items-center gap-1.5 hover:text-[#4B3F8F]`} style={{ borderColor: line, color: muted }}>
-                  <Icon name="close" className="!text-[16px]" />Clear
-                </button>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {CHART_GROUPS.map((g, gi) => {
                 const list = types(g.id);
@@ -150,6 +134,22 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                 );
               })}
             </div>
+
+            {lastSaved && (
+              <div className="cg-item flex items-stretch rounded-lg border bg-white hover:border-[#4B3F8F] transition-colors" style={{ ...order(6), borderColor: line }}>
+                <button type="button" onClick={() => exitThen('continue', onContinue)} className="flex-1 min-w-0 flex items-center justify-between gap-4 px-4 py-3 text-left">
+                  <span className="text-[14px] min-w-0">
+                    <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
+                    {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
+                  </span>
+                  <span className={`${label} shrink-0`} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
+                </button>
+                <button type="button" onClick={onClearSaved} aria-label="Clear the autosaved chart"
+                  className={`${label} shrink-0 border-l px-4 flex items-center gap-1.5 hover:text-[#4B3F8F]`} style={{ borderColor: line, color: muted }}>
+                  <Icon name="close" className="!text-[16px]" />Clear
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <>
