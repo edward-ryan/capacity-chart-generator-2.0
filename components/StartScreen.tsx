@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings, ChartType } from '../types';
 import { Icon } from './ui';
 import { ChartIcon, UseCaseIcon } from './ChartIcons';
-import { parseSettingsFile } from '../lib/settingsFile';
+import { openChart } from '../lib/openChart';
 import { CHART_GROUPS, CHART_TYPES, ChartTypeInfo, chartInfo } from '../lib/chartTypes';
 
 interface StartScreenProps {
@@ -52,7 +52,10 @@ const LightButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ 
  */
 export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onOpen, onContinue, onSkip, onClearSaved }) => {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteErrors, setPasteErrors] = useState<string[]>([]);
   const [useCase, setUseCase] = useState<GroupId | null>(null);
   const [motion, setMotion] = useState<Motion>('enter-up');
   const [picked, setPicked] = useState<string | null>(null);
@@ -81,10 +84,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
     e.target.value = '';
     if (!file) return;
     file.text().then(text => {
-      const r = parseSettingsFile(text);
-      if (r.error || !r.settings) setError(r.error || 'This file couldn’t be opened.');
-      else exitThen('open', () => onOpen(r.settings!, r.notes));
+      const r = openChart(text);
+      if (!r.settings) setErrors(r.errors);
+      else { setErrors([]); exitThen('open', () => onOpen(r.settings!, r.notes)); }
     });
+  };
+  /** Opens a pasted chart spec (or chart file), after checking it. */
+  const openPasted = () => {
+    const r = openChart(pasteText);
+    if (!r.settings) { setPasteErrors(r.errors); return; }
+    setPasteOpen(false); setPasteErrors([]);
+    exitThen('open', () => onOpen(r.settings!, r.notes));
   };
 
   const group = CHART_GROUPS.find(g => g.id === useCase);
@@ -98,6 +108,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         <Brand />
         <div className="flex items-center gap-2">
           <LightButton onClick={() => fileRef.current?.click()}><Icon name="folder_open" className="!text-[16px]" />Open saved chart</LightButton>
+          <LightButton onClick={() => { setPasteOpen(true); setPasteErrors([]); }}><Icon name="data_object" className="!text-[16px]" />Paste spec</LightButton>
           <LightButton onClick={() => exitThen('skip', onSkip)}>Skip to editor<Icon name="arrow_forward" className="!text-[16px]" /></LightButton>
         </div>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
@@ -117,9 +128,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
       </div>
 
       <main key={useCase ?? 'start'} className={`cg-${motion} flex-1 min-w-0 max-w-[1480px] mx-auto flex flex-col gap-7 px-6 pt-11 ${!group && lastSaved ? 'pb-32' : 'pb-10'}`}>
-        {error && (
-          <div role="alert" className="flex items-start gap-2 p-3 rounded border border-red-300 bg-red-50 text-[14px] text-red-800">
-            <Icon name="error" className="!text-[16px]" />{error}
+        {errors.length > 0 && (
+          <div role="alert" className="flex items-start gap-2 p-3 rounded border border-red-300 bg-red-50 text-[14px] leading-[1.6] text-red-800">
+            <Icon name="error" className="!text-[16px] mt-0.5" />
+            <div className="flex-1 space-y-1">{errors.map((e, i) => <p key={i}>{e}</p>)}</div>
+            <button type="button" onClick={() => setErrors([])} aria-label="Dismiss" className="shrink-0"><Icon name="close" className="!text-[16px]" /></button>
           </div>
         )}
 
@@ -183,6 +196,31 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         )}
       </main>
       </div>
+
+      {pasteOpen && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#130831]/30 p-6" onMouseDown={e => { if (e.target === e.currentTarget) setPasteOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="paste-spec-title" className="w-full max-w-[640px] rounded-xl bg-white border p-6 flex flex-col gap-4 shadow-[0_8px_40px_rgba(19,8,49,0.18)]" style={{ borderColor: line }}>
+            <p className={label} style={{ color: accent }}>Chart spec</p>
+            <h2 id="paste-spec-title" className="text-[24px] leading-[1.2] font-normal">Paste a chart spec</h2>
+            <p className="text-[14px] leading-[1.6]" style={{ color: muted }}>Paste a spec from ChartGen or an AI tool. It’s checked before it opens, and you can review and change everything in the editor.</p>
+            <textarea autoFocus value={pasteText} onChange={e => setPasteText(e.target.value)} rows={12} spellCheck={false}
+              aria-label="Chart spec JSON" placeholder={'{\n  "spec": "capacity-chart/v1",\n  "type": "bar",\n  "data": { "rows": [ { "label": "A", "values": [45] } ] }\n}'}
+              className="w-full rounded-md border p-3 font-mono text-[12px] leading-[1.5] focus:outline-none focus:border-[#4B3F8F]" style={{ borderColor: line, color: ink }} />
+            {pasteErrors.length > 0 && (
+              <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-[14px] leading-[1.6] text-red-800 space-y-1">
+                {pasteErrors.map((e, i) => <p key={i}>{e}</p>)}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <LightButton onClick={() => setPasteOpen(false)}>Cancel</LightButton>
+              <button type="button" disabled={!pasteText.trim()} onClick={openPasted}
+                className={`${label} rounded-md px-4 h-9 inline-flex items-center gap-1.5 bg-[#130831] text-white disabled:opacity-40`}>
+                Open chart<Icon name="arrow_forward" className="!text-[16px]" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Continue where you left off: pinned to the bottom of the window on step 1. */}
       {!group && lastSaved && (

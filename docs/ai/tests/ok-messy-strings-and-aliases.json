@@ -1,0 +1,14 @@
+{
+  "type": "Varied Width Bar Chart",
+  "title": "Membership growth",
+  "data": {
+    "rows": [
+      { "label": "2023", "value": "1,200" },
+      { "label": "2024", "values": ["1,450"] },
+      { "label": 2025, "values": [1720] }
+    ]
+  },
+  "highlight": { "row": "2025" },
+  "color": "#FF0000",
+  "style": { "theme": "dark" }
+}

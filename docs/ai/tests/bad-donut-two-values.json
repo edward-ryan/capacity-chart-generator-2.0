@@ -1,0 +1,5 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "donut",
+  "data": { "rows": [ { "label": "Yes", "values": [62] }, { "label": "No", "values": [38] } ] }
+}

@@ -1,0 +1,10 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "donut",
+  "title": "AI ADOPTION",
+  "caption": "62% of organizations used an AI tool in the past year.",
+  "data": { "rows": [ { "label": "Used an AI tool", "values": [62] } ] },
+  "highlight": true,
+  "style": { "theme": "navy" },
+  "canvas": { "size": "square" }
+}

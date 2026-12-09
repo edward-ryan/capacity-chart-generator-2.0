@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings } from '../types';
 import { getCanvasDimensions } from '../lib/chartTypes';
-import { drawChart } from '../lib/draw';
-import { createMockP5, svgString } from '../lib/draw/mockP5';
+import { drawChart, formatSpec, settingsToSpec, svgFromSettings } from '../lib/renderer';
 import { serializeSettings } from '../lib/settingsFile';
 
 declare const p5: any;
@@ -19,12 +18,8 @@ export const exportFilename = (s: ChartSettings) => {
   return `capacity-${slug}-${date}`;
 };
 
-export const buildSvg = (s: ChartSettings) => {
-  const { width, height } = getCanvasDimensions(s);
-  const p = createMockP5(width, height);
-  drawChart(p, s);
-  return svgString(p);
-};
+/** SVG download: drawn by the shared renderer. */
+export const buildSvg = (s: ChartSettings) => svgFromSettings(s);
 
 const triggerDownload = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob);
@@ -103,11 +98,14 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({ settings }) => {
         triggerDownload(new Blob([buildSvg(s)], { type: 'image/svg+xml;charset=utf-8' }), `${name}.svg`);
       } else if (format === 'json') {
         triggerDownload(new Blob([serializeSettings(s)], { type: 'application/json' }), `${name}.json`);
+      } else if (format === 'spec') {
+        triggerDownload(new Blob([formatSpec(settingsToSpec(s))], { type: 'application/json' }), `${name}.spec.json`);
       } else if (format === 'zip') {
         const zip = new JSZip();
         zip.file(`${name}.json`, serializeSettings(s));
         const b = await pngBlob(); if (b) zip.file(`${name}.png`, b);
         zip.file(`${name}.svg`, buildSvg(s));
+        zip.file(`${name}.spec.json`, formatSpec(settingsToSpec(s)));
         triggerDownload(await zip.generateAsync({ type: 'blob' }), `${name}.zip`);
       }
     };

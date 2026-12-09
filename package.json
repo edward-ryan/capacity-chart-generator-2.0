@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.embed.config.ts",
+    "build:embed": "vite build -c vite.embed.config.ts",
     "lint": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:specs": "node scripts/test-specs.mjs"
   },
   "dependencies": {
     "p5.js-svg": "^1.5.1",
@@ -19,6 +21,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "ajv": "^8.20.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }

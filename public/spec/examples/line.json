@@ -1,0 +1,31 @@
+{
+  "$schema": "../capacity-chart-v1.schema.json",
+  "spec": "capacity-chart/v1",
+  "type": "line",
+  "title": "MOBILE CARRIES THE MAJORITY OF SESSIONS",
+  "caption": "Monthly sessions by device, sample data",
+  "source": "Source: Capacity Brand Analytics",
+  "data": {
+    "series": ["Mobile", "Desktop"],
+    "rows": [
+      { "label": "Aug 25", "values": [80000, 42000] },
+      { "label": "Sep 25", "values": [125000, 70000] },
+      { "label": "Oct 25", "values": [95000, 68000] },
+      { "label": "Nov 25", "values": [90000, 70000] },
+      { "label": "Dec 25", "values": [98000, 55000] },
+      { "label": "Jan 26", "values": [100000, 82000] },
+      { "label": "Feb 26", "values": [70000, 69000] },
+      { "label": "Mar 26", "values": [88000, 71000] },
+      { "label": "Apr 26", "values": [85000, 50000] },
+      { "label": "May 26", "values": [125000, 70000] },
+      { "label": "Jun 26", "values": [88000, 60000] },
+      { "label": "Jul 26", "values": [120000, 62000] },
+      { "label": "Aug 26", "values": [81000, 49000] }
+    ]
+  },
+  "highlight": { "series": "Mobile" },
+  "format": { "unit": "none", "abbreviate": true },
+  "axes": { "y": { "numbers": true, "density": "medium" } },
+  "style": { "highlightColor": "blue" },
+  "canvas": { "size": "square" }
+}

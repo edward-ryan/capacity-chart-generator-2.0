@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { ChartSettings, ChartType, CheckIssue, StepId } from './types';
-import { ChartPreview } from './components/ChartPreview';
+import { ChartPreview, buildSvg } from './components/ChartPreview';
 import { Brand, StartScreen } from './components/StartScreen';
 import { ChartStep, DataStep, ExportStep, StyleStep, TextStep } from './components/steps';
 import { Button, Icon } from './components/ui';
 import { useHistory } from './lib/useHistory';
 import { CANVAS_PRESETS, CUSTOM_MAX, CUSTOM_MIN, DEFAULT_SETTINGS, getCanvasDimensions, settingsForNewChart, switchChartType } from './lib/chartTypes';
-import { runChecks, summarize } from './lib/checks';
+import { summarize } from './lib/checks';
+import { checkChart as runChecks, formatSpec, renderSVG, settingsToSpec, svgFromSettings, validateSpec } from './lib/renderer';
 import { parseSettingsFile, serializeSettings } from './lib/settingsFile';
+import { openChart } from './lib/openChart';
 import { assessCurrent, toPercentages } from './lib/chartFit';
 import { seriesCount } from './lib/series';
 import { chartInfo } from './lib/chartTypes';
@@ -118,6 +120,22 @@ const App: React.FC = () => {
         const r = parseSettingsFile(JSON.stringify(raw));
         return r.settings ? runChecks(r.settings) : [{ severity: 'error', message: r.error }];
       },
+      svg: (raw: unknown) => {
+        const r = parseSettingsFile(JSON.stringify(raw));
+        return r.settings ? buildSvg(r.settings) : '';
+      },
+      // Settings → spec → settings must draw the same chart.
+      roundtrip: (raw: unknown) => {
+        const r = parseSettingsFile(JSON.stringify(raw));
+        if (!r.settings) return { ok: false, error: r.error };
+        const spec = settingsToSpec(r.settings);
+        const back = validateSpec(JSON.parse(JSON.stringify(spec)));
+        if (!back.settings) return { ok: false, spec, errors: back.errors };
+        return { ok: svgFromSettings(back.settings) === svgFromSettings(r.settings), spec, warnings: back.warnings };
+      },
+      renderSpec: (spec: unknown) => renderSVG(spec),
+      sampleSpec: (type: ChartType) => settingsToSpec(settingsForNewChart(type, true)),
+      formatSpec: (v: unknown) => formatSpec(v),
     };
   }, [history.reset]);
 
@@ -163,8 +181,16 @@ const App: React.FC = () => {
   const switchTo = (t: ChartType) => history.update(switchChartType(s, t));
   // Never silent: only runs when someone presses “Convert to % of total”, and can be undone.
   const convertCurrent = () => history.update({ data: toPercentages(s.data) });
+  /** Opens a pasted chart spec in the editor (undoable). Returns why it couldn't, if it couldn't. */
+  const openSpecText = (text: string): string[] => {
+    const r = openChart(text);
+    if (!r.settings) return r.errors;
+    history.update(r.settings);
+    setOpenNotes(r.notes);
+    return [];
+  };
 
-  const download = (format: 'png' | 'svg' | 'zip' | 'json') => {
+  const download = (format: 'png' | 'svg' | 'zip' | 'json' | 'spec') => {
     window.dispatchEvent(new CustomEvent('download-chart', { detail: { format } }));
   };
 
@@ -228,7 +254,7 @@ const App: React.FC = () => {
                 <button type="button" className="underline text-[11px] uppercase tracking-[0.08em] opacity-70" onClick={() => setOpenNotes([])}>Dismiss</button>
               </div>
             )}
-            {step === 'data' && <DataStep s={s} update={history.update} issues={issues} onSwitch={switchTo} onConvert={convertCurrent} />}
+            {step === 'data' && <DataStep s={s} update={history.update} issues={issues} onSwitch={switchTo} onConvert={convertCurrent} onOpenSpec={openSpecText} />}
             {step === 'chart' && <ChartStep s={s} update={history.update} issues={issues} onPick={switchTo} onSwitch={switchTo} onConvert={convertCurrent} onConvertTo={t => history.update({ chartType: t, data: toPercentages(s.data) })} />}
             {step === 'text' && <TextStep s={s} update={history.update} issues={issues} />}
             {step === 'style' && <StyleStep s={s} update={history.update} issues={issues} />}

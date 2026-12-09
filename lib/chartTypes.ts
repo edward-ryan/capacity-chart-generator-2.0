@@ -140,6 +140,7 @@ export const DEFAULT_SETTINGS: ChartSettings = {
   showCaption: true,
   source: 'Source: Capacity Brand Analytics',
   showSource: true,
+  alt: '',
   data: SAMPLE_DATA.bar,
   highlightedIndex: 3,
   highlightedColumn: -1,

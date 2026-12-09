@@ -1,0 +1,5 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "bar",
+  "data": { "rows": [ { "label": "A", "values": [12] }, { "label": "B", "values": ["about twenty"] } ] }
+}

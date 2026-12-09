@@ -1,0 +1,23 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "line",
+  "title": "WEB SESSIONS BY DEVICE",
+  "caption": "Mobile sessions peak each spring and fall.",
+  "source": "Google Analytics, Aug 2025 – Aug 2026",
+  "data": {
+    "series": ["Mobile", "Desktop", "Tablet"],
+    "rows": [
+      { "label": "Aug 25", "values": [80000, 42000, 9000] },
+      { "label": "Oct 25", "values": [95000, 68000, 11000] },
+      { "label": "Dec 25", "values": [98000, 55000, 12500] },
+      { "label": "Feb 26", "values": [70000, 69000, 8000] },
+      { "label": "Apr 26", "values": [85000, 50000, 9500] },
+      { "label": "Jun 26", "values": [88000, 60000, 10000] },
+      { "label": "Aug 26", "values": [81000, 49000, 9100] }
+    ]
+  },
+  "highlight": { "series": "Mobile" },
+  "axes": { "y": { "title": "Sessions" } },
+  "style": { "highlightColor": "purple" },
+  "canvas": { "width": 1200, "height": 628 }
+}

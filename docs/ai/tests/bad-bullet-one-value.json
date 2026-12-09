@@ -1,0 +1,5 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "bullet",
+  "data": { "rows": [ { "label": "Training", "values": [65] }, { "label": "Budget", "values": [47] } ] }
+}

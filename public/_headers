@@ -1,0 +1,5 @@
+# Lets other sites load the chart script, its fonts and the example specs.
+/embed/*
+  Access-Control-Allow-Origin: *
+/spec/*
+  Access-Control-Allow-Origin: *
