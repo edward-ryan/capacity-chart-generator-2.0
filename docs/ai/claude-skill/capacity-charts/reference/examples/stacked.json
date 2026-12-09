@@ -1,0 +1,21 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "stacked",
+  "title": "NEW BRAND REPORT",
+  "source": "Source: Capacity Brand Analytics",
+  "data": {
+    "rows": [
+      { "label": "Curious", "values": [35] },
+      { "label": "Optimistic", "values": [20] },
+      { "label": "Skeptical", "values": [7] },
+      { "label": "Concerned", "values": [14] },
+      { "label": "Excited", "values": [12] },
+      { "label": "Overwhelmed", "values": [8] },
+      { "label": "Uninterested", "values": [4] }
+    ]
+  },
+  "highlight": { "row": "Concerned" },
+  "order": "size",
+  "style": { "theme": "light" },
+  "canvas": { "size": "square" }
+}

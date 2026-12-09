@@ -1,0 +1,29 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "grouped",
+  "title": "BARRIERS TO AI ADOPTION",
+  "caption": "Compared to marketing at large, the arts sector is uniquely concerned about lack of AI resources, fear or mistrust, and unknown risk.",
+  "source": "The State of AI & the Arts 2025",
+  "data": {
+    "series": ["General marketing sector", "Arts sector", "Exhibits"],
+    "rows": [
+      { "label": "Training", "values": [85, 46, 53] },
+      { "label": "Resources", "values": [39, 22, 53] },
+      { "label": "Fear or Mistrust", "values": [62, 19, 13] },
+      { "label": "Budget", "values": [59, 50, 36] },
+      { "label": "Unknown risks", "values": [49, 19, 36] }
+    ]
+  },
+  "highlight": { "series": "Exhibits" },
+  "format": { "unit": "percent", "abbreviate": true },
+  "axes": {
+    "x": {
+      "title": "% respondents who consider each a barrier",
+      "numbers": true,
+      "labelEvery": "every-other",
+      "density": "medium"
+    }
+  },
+  "style": { "highlightColor": "blue" },
+  "canvas": { "size": "square" }
+}

@@ -1,0 +1,24 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "bar",
+  "title": "NEW BRAND REPORT",
+  "caption": "Strategic Overview and Market Performance",
+  "source": "Source: Capacity Brand Analytics",
+  "data": {
+    "rows": [
+      { "label": "Value 1", "values": [45] },
+      { "label": "Value 2", "values": [72] },
+      { "label": "Value 3", "values": [60] },
+      { "label": "Value 4", "values": [95] }
+    ]
+  },
+  "highlight": { "row": "Value 4" },
+  "format": { "unit": "none", "abbreviate": true },
+  "values": true,
+  "axes": {
+    "x": { "labels": "angled" },
+    "y": { "numbers": true, "labelEvery": "start-end", "density": "medium" }
+  },
+  "style": { "theme": "light" },
+  "canvas": { "size": "square" }
+}

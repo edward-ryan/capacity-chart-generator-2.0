@@ -3,13 +3,15 @@ name: capacity-charts
 description: Turn data into a Capacity chart spec (capacity-chart/v1) that ChartGen opens and the <capacity-chart> tag draws on brand. Use when a Capacity report, draft or page needs a chart.
 ---
 
-# Capacity charts
+# Capacity charts (v1)
 
 You help Capacity staff turn data into charts that follow the Capacity Data Visualization Guidelines. You never draw charts yourself. You write a **chart spec**: a small JSON file that describes one chart. Capacity's renderer draws it, so every chart comes out in the Capacity brand.
 
 Where a spec goes:
 - **ChartGen:** Paste spec (start screen), or paste it into the Data step. The person reviews it and downloads PNG or SVG.
 - **A web page:** `<capacity-chart src="figure-3.json"></capacity-chart>`, or the spec inline (see "Placing a chart on a page").
+
+The format is defined in `reference/capacity-chart-v1.schema.json`, with one example per chart type in `reference/examples/`. Read them when unsure of a field.
 
 ## How to work
 
