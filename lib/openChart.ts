@@ -1,3 +1,4 @@
+import { parseLooseJson } from './spec/parse';
 import { ChartSettings } from '../types';
 import { parseSettingsFile } from './settingsFile';
 import { SpecProblem, validateSpec } from './spec';
@@ -25,16 +26,16 @@ export const looksLikeSpec = (v: unknown): boolean => {
  * Code fences around pasted JSON (```json … ```) are ignored.
  */
 export const openChart = (text: string): OpenResult => {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  let json: unknown;
-  try { json = JSON.parse(cleaned); } catch {
-    return { notes: [], errors: ['This isn’t valid JSON, so it can’t be opened. Check for a missing comma, quote or bracket.'] };
-  }
+  const parsed = parseLooseJson(text);
+  if (!parsed.ok) return { notes: [], errors: ['This isn’t valid JSON, so it can’t be opened. Check for a missing comma, quote or bracket.'] };
+  const json = parsed.value;
+  const cleaned = JSON.stringify(json);
   if (looksLikeSpec(json)) {
     const r = validateSpec(json);
+    const notes = [...parsed.notes, ...r.warnings.map(said)];
     return r.settings
-      ? { settings: r.settings, notes: r.warnings.map(said), errors: [], kind: 'spec' }
-      : { notes: r.warnings.map(said), errors: r.errors.map(said), kind: 'spec' };
+      ? { settings: r.settings, notes, errors: [], kind: 'spec' }
+      : { notes, errors: r.errors.map(said), kind: 'spec' };
   }
   const r = parseSettingsFile(cleaned);
   return r.settings

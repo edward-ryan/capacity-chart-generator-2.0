@@ -1,3 +1,4 @@
+import { parseLooseJson } from './parse';
 import { ChartSettings, ChartType } from '../../types';
 import { CHART_TYPES, CUSTOM_MAX, CUSTOM_MIN, chartInfo } from '../chartTypes';
 import { assessCurrent } from '../chartFit';
@@ -48,11 +49,13 @@ export const validateSpec = (input: unknown): SpecResult => {
 
   let raw: unknown = input;
   if (typeof input === 'string') {
-    const text = input.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-    try { raw = JSON.parse(text); } catch (e) {
+    const parsed = parseLooseJson(input);
+    if (!parsed.ok) {
       err('', 'This isn’t valid JSON, so it can’t be read as a chart spec. Check for a missing comma, quote or bracket.');
       return { errors, warnings };
     }
+    raw = parsed.value;
+    parsed.notes.forEach(n => warn('', n));
   }
   if (!isObj(raw)) { err('', 'A chart spec must be a JSON object, starting with {.'); return { errors, warnings }; }
 

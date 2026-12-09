@@ -264,7 +264,7 @@ export const DataStep: React.FC<StepProps & FitActions & { onOpenSpec?: (text: s
   const multi = isMultiSeries(s.chartType);
   const applyImport = (text: string) => {
     // A pasted chart spec (from ChartGen or an AI tool) opens as a whole chart.
-    if (onOpenSpec && /^\s*(```(?:json)?\s*)?\{/i.test(text)) {
+    if (onOpenSpec && (/^\s*(```(?:json)?\s*)?\{/i.test(text) || /```json/i.test(text) || /["\u201C\u201D]spec["\u201C\u201D]\s*:\s*["\u201C\u201D]capacity-chart/.test(text))) {
       const errs = onOpenSpec(text);
       setImportMsgs(errs.length ? errs : ['Opened the chart spec.']);
       return;
