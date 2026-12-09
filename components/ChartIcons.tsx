@@ -39,8 +39,8 @@ const hatch = (x0: number, x1: number, y0: number, y1: number, color: string, ke
 
 // ── From Figma ───────────────────────────────────────────────────────────
 
-/** Parts of a whole: three bars with hatching (Figma 263:9743). */
-const WholeIcon = () => (
+/** Three hatched bars of different lengths, used for Comparison (Figma 263:9743). */
+const CompareIcon = () => (
   <Svg box={[0.5, 0, 189.7, 173.7]} label="Parts of a whole">
     <path d="M190.21 14.78H0.5V29.56H190.21V14.78Z" fill={R} />
     <path d="M54.04 140.43H0.5V155.21H54.04V140.43Z" fill={R} />
@@ -81,13 +81,13 @@ const TimeIcon = () => (
 
 // ── Drawn to match ───────────────────────────────────────────────────────
 
-/** One bar split into shares, with leader lines out to the labels. */
+/** One bar split into solid shares, the highlighted one in blue, with leader lines out to the labels. */
 const StackedIcon = () => (
   <Svg box={[0.5, 8, 190, 158]} label="Horizontal stacked bar">
-    <path d="M0.5 50H78.5V124H0.5Z" fill={B} />
-    {hatch(82.5 - SPACING, 128.5, 50, 124, B, 's1')}
+    <path d="M0.5 50H78.5V124H0.5Z" fill={N} />
+    <path d="M82.5 50H128.5V124H82.5Z" fill={B} />
     <path d="M132.5 50H158.5V124H132.5Z" fill={N} />
-    {hatch(162.5 - SPACING, 180.5, 50, 124, N, 's2')}
+    <path d="M162.5 50H180.5V124H162.5Z" fill={N} />
     <path d="M184.5 50H190.5V124H184.5Z" fill={N} />
     <path d="M0.5 124V166M82.5 8V50M132.5 124V166M162.5 8V50M190 124V166" stroke={N} />
   </Svg>
@@ -164,7 +164,7 @@ const BubbleIcon = () => {
   );
 };
 
-const USE_CASE: Record<ChartTypeInfo['group'], React.FC> = { whole: WholeIcon, compare: DonutIcon, time: TimeIcon };
+const USE_CASE: Record<ChartTypeInfo['group'], React.FC> = { whole: DonutIcon, compare: CompareIcon, time: TimeIcon };
 const CHART: Record<ChartTypeId, React.FC> = {
   donut: DonutIcon, stacked: StackedIcon, bar: BarIcon, bullet: BulletIcon,
   bubble: BubbleIcon, grouped: GroupedIcon, line: TimeIcon,
