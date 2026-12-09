@@ -68,3 +68,7 @@ Opening the site with `?test` in the URL exposes `window.__chartgen.load(setting
 - Values sit inside bubbles that can hold them, and beside smaller ones. "Values on bubbles" turns them off.
 - Long column names are shortened so the leaders never take more than about a third of the chart height; tight rows are reported as a layout error.
 - 3+ values per row now suggests the bubble matrix, as the guidelines prefer it to grouped bars.
+
+## Fonts in exported SVGs
+
+Text in SVG exports names each face by PostScript name first (`BaselGroteskMono-Regular`, `BaselGrotesk-Regular`, `BaselClassic-Medium`), then the family name for browsers, then a generic family. Illustrator matches fonts by PostScript name; with a family name alone it guessed and silently swapped in another Basel face. If the installed fonts use different PostScript names, change `SVG_FONT_FAMILY` in `lib/draw/common.ts`. Verified in Illustrator: with only the Trial fonts installed, it flags the missing face and substitutes the Trial version.
