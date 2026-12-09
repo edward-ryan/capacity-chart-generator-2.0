@@ -41,6 +41,8 @@ export interface ChartSpecV1 {
     x?: AxisSpec & { labels?: 'angled' | 'horizontal' };
     y?: AxisSpec;
   };
+  /** stacked: "size" draws segments largest first (default), "data" keeps the order of the rows. */
+  order?: 'size' | 'data';
   donut?: { outer?: number; inner?: number };
   style?: {
     /** One of the approved color pairs. Line, bullet and grouped charts are always on white. */

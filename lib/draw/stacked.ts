@@ -3,7 +3,8 @@ import { DrawCtx, setFont, ellipsize } from './common';
 import { drawMeta } from './meta';
 
 /**
- * Horizontal (stacked) bar. Segment widths are a share of 100, so a total
+ * Horizontal (stacked) bar. Segments run largest first, or in the order
+ * entered when keepOrder is set. Segment widths are a share of 100, so a total
  * under 100% leaves the rest of the bar empty instead of stretching.
  * Labels alternate below and above the bar and move out to a further row
  * whenever they would collide.
@@ -21,7 +22,7 @@ export const drawStacked = (ctx: DrawCtx) => {
   const sorted = (s.data || [])
     .map((item, index) => ({ ...item, value: Math.max(0, item.value), originalIndex: index }))
     .filter(d => d.value > 0)
-    .sort((a, b) => b.value - a.value);
+    .sort((a, b) => (s.keepOrder ? a.originalIndex - b.originalIndex : b.value - a.value));
   const total = cleanNumber(sorted.reduce((a, d) => a + d.value, 0));
   if (!sorted.length || total <= 0) return;
   const denom = Math.max(100, total);

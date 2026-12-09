@@ -36,6 +36,13 @@ const overMax = (id: ChartTypeId, n: number): Fit | null => {
  * Rules for types still being built are placeholders until their data
  * format (series, matrix) exists.
  */
+/**
+ * Survey shares rounded to whole numbers or one decimal often add up to a
+ * little over 100 (33 + 33 + 35). Up to this total a stacked bar is drawn,
+ * scaled to fit, with a note; above it the values can't be shares of 100%.
+ */
+export const STACKED_ROUNDING_MAX = 101;
+
 const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
   bar: data => {
     if (hasNegative(data)) return { level: 'blocked', reason: 'Some values are negative, and bars can’t show negative values yet.' };
@@ -44,13 +51,14 @@ const RULES: Record<ChartTypeId, (data: ChartDataRow[]) => Fit | null> = {
   stacked: data => {
     if (hasNegative(data)) return { level: 'blocked', reason: 'Shares of a whole can’t be negative.' };
     const t = total(data);
-    if (t > 100.0001) {
+    if (t > STACKED_ROUNDING_MAX + 0.0001) {
       return { level: 'blocked', canConvert: t > 0, reason: `Values add up to ${formatPlain(t)}, so they can’t be shares of 100%.` };
     }
     if (data.length === 1) return { level: 'caution', reason: 'With one value, a donut shows it more clearly.' };
     const many = overMax('stacked', data.length);
     if (many) return { ...many, reason: `The guidelines recommend at most 10 categories; you have ${data.length}. Group the smallest into “Other”.` };
     if (t < 99.9999) return { level: 'caution', reason: `Values add up to ${formatPlain(t)}%, so part of the bar will be empty.` };
+    if (t > 100.0001) return { level: 'caution', reason: `Values add up to ${formatPlain(t)}%, probably from rounding. The bar is scaled to fit.` };
     return null;
   },
   donut: data => {

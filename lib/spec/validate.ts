@@ -31,7 +31,7 @@ const TYPE_ALIASES: Record<string, ChartType> = {
   'bubble matrix': 'bubble', 'bubble matrix chart': 'bubble', matrix: 'bubble',
 };
 
-const TOP_KEYS = ['$schema', 'spec', 'type', 'title', 'caption', 'source', 'alt', 'data', 'highlight', 'format', 'values', 'axes', 'donut', 'style', 'canvas'];
+const TOP_KEYS = ['$schema', 'spec', 'type', 'title', 'caption', 'source', 'alt', 'data', 'highlight', 'format', 'values', 'axes', 'order', 'donut', 'style', 'canvas'];
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const rowName = (i: number, label?: string) => `Row ${i + 1}${label ? ` (“${label}”)` : ''}`;
 
@@ -161,6 +161,8 @@ export const validateSpec = (input: unknown): SpecResult => {
   const pick = <T extends string>(v: unknown, allowed: readonly T[], path: string, fallback?: T): T | undefined => {
     if (v === undefined) return fallback;
     if (allowed.includes(v as T)) return v as T;
+    const loose = typeof v === 'string' ? allowed.find(a => a.toLowerCase() === v.trim().toLowerCase().replace(/[\s_]+/g, '-')) : undefined;
+    if (loose) return loose;
     warn(path, `“${String(v)}” isn’t an option for ${path}; use one of: ${allowed.join(', ')}.`);
     return fallback;
   };
@@ -177,6 +179,12 @@ export const validateSpec = (input: unknown): SpecResult => {
   } else if (raw.format !== undefined && !usesFormat(type)) warn('format', `A ${info.name.toLowerCase()} doesn’t use number formatting; it was ignored.`);
 
   const values = usesValues(type) ? bool(raw.values, 'values') : undefined;
+
+  let order: ChartSpecV1['order'];
+  if (raw.order !== undefined) {
+    if (type === 'stacked') order = pick(raw.order, ['size', 'data'] as const, 'order');
+    else warn('order', `Only a horizontal stacked bar chart uses order; it was ignored.`);
+  }
 
   let axes: ChartSpecV1['axes'];
   if (isObj(raw.axes)) {
@@ -249,6 +257,7 @@ export const validateSpec = (input: unknown): SpecResult => {
   if (format) spec.format = format;
   if (values !== undefined) spec.values = values;
   if (axes && Object.keys(axes).length) spec.axes = axes;
+  if (order) spec.order = order;
   if (donut) spec.donut = donut;
   if (Object.keys(style).length) spec.style = style;
   if (canvas) spec.canvas = canvas;

@@ -82,6 +82,7 @@ export const settingsToSpec = (s: ChartSettings): ChartSpecV1 => {
   const y = axis(Y_FIELDS[t] as string[] | undefined, 'y');
   if (x || y) spec.axes = { ...(x ? { x } : {}), ...(y ? { y } : {}) };
 
+  if (t === 'stacked') spec.order = s.keepOrder ? 'data' : 'size';
   if (t === 'donut') spec.donut = { outer: s.outerRadius ?? 500, inner: s.innerRadius ?? 300 };
 
   if (whiteOnly(t)) {
@@ -144,6 +145,7 @@ export const specToSettings = (spec: ChartSpecV1): ChartSettings => {
   if (numbersAxis?.labelEvery) s.yAxisLabelMode = numbersAxis.labelEvery === 'every-other' ? 'continuous' : 'startEnd';
   if (numbersAxis?.density) s.yAxisDensity = DENSITY.indexOf(numbersAxis.density);
 
+  if (t === 'stacked') s.keepOrder = spec.order === 'data';
   if (spec.donut) {
     s.outerRadius = spec.donut.outer ?? s.outerRadius;
     s.innerRadius = spec.donut.inner ?? s.innerRadius;

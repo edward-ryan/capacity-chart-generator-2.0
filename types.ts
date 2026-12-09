@@ -54,6 +54,9 @@ export interface ChartSettings {
   seriesNames?: string[];
   /** Color of the starred line, row or series. Limited to colors with good contrast on white. */
   lineHighlightColor?: string;
+  // Stacked
+  /** Draw segments in the order entered instead of largest first (for ordered answers such as Daily → Never). */
+  keepOrder?: boolean;
   // Donut specific
   innerRadius?: number;
   outerRadius?: number;

@@ -45,7 +45,7 @@ export const parseLooseNumber = (raw: string): number => {
   if (raw == null) return NaN;
   let s = String(raw).trim();
   if (!s) return NaN;
-  s = s.replace(/[$€£%\s]/g, '').replace(/,/g, '');
+  s = s.replace(/[$\u20AC\u00A3%\s]/g, '').replace(/,/g, '');
   if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1);
   if (!/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) return NaN;
   return parseFloat(s);

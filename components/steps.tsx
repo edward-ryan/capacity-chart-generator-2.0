@@ -7,7 +7,7 @@ import { describeImport, parseTable } from '../lib/csv';
 import { PLACEHOLDER_LABEL } from '../lib/checks';
 import { cleanNumber, formatPlain, parseLooseNumber } from '../lib/format';
 import { summarize } from '../lib/checks';
-import { assessAll, assessCurrent, bestAlternative, isSampleData } from '../lib/chartFit';
+import { STACKED_ROUNDING_MAX, assessAll, assessCurrent, bestAlternative, isSampleData } from '../lib/chartFit';
 import { LINE_HIGHLIGHTS, highlightColor, highlightsSeries, isMultiSeries, whiteOnly, maxSeriesFor, seriesCount, seriesName, seriesValue, withSeriesValue } from '../lib/series';
 import { bulletStyles, groupedStyles } from '../lib/draw/hbar';
 import { lineStyles } from '../lib/draw/line';
@@ -390,10 +390,17 @@ export const DataStep: React.FC<StepProps & FitActions & { onOpenSpec?: (text: s
       )}
 
       {s.chartType === 'stacked' && rows.length > 0 && (
-        <p className={`font-mono text-[11px] uppercase tracking-[0.08em] ${total > 100.0001 ? 'text-red-300' : total < 99.9999 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
+        <p className={`font-mono text-[11px] uppercase tracking-[0.08em] ${total > STACKED_ROUNDING_MAX + 0.0001 ? 'text-red-300' : total < 99.9999 || total > 100.0001 ? 'text-amber-300' : 'text-[#E9FF70]'}`}>
           Total: {formatPlain(total)}% of 100%
         </p>
       )}
+
+      {s.chartType === 'stacked' && rows.length > 1 && (<div className="pt-3 space-y-2">
+        <Label>Segment order</Label>
+        <Segmented label="Segment order" value={s.keepOrder ? 'data' : 'size'} onChange={v => update({ keepOrder: v === 'data' })}
+          options={[{ value: 'size', label: 'Largest first' }, { value: 'data', label: 'As entered' }]} />
+        <p className="text-[12px] text-[#a1a1aa]">Use As entered for answers with a natural order, such as Daily to Never.</p>
+      </div>)}
 
       {isDonut && rows.length > 0 && (
         <label className="flex items-center gap-2 font-mono text-[11px] text-[#a1a1aa] uppercase tracking-[0.08em] cursor-pointer">

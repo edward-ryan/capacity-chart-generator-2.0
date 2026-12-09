@@ -16,6 +16,7 @@
     ]
   },
   "highlight": { "row": "Concerned" },
+  "order": "size",
   "style": { "theme": "light" },
   "canvas": { "size": "square" }
 }

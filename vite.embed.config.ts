@@ -9,6 +9,8 @@ import { defineConfig } from 'vite';
  */
 export default defineConfig({
   publicDir: false,
+  // ASCII-only output, so text such as “don’t” survives on pages that don't declare UTF-8.
+  esbuild: { charset: 'ascii' },
   build: {
     outDir: 'dist/embed',
     emptyOutDir: false,

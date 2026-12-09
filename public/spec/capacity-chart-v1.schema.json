@@ -68,6 +68,7 @@
       }
     },
     "values": { "type": "boolean", "description": "Value labels on bars (bar) or bubbles (bubble)." },
+    "order": { "enum": ["size", "data"], "description": "stacked only. \"size\" (default) draws segments largest first; \"data\" keeps the order of the rows. Use \"data\" for answers with a natural order, such as Daily to Never or Agree to Disagree." },
     "axes": {
       "type": "object",
       "additionalProperties": false,

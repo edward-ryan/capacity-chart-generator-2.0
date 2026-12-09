@@ -1,0 +1,48 @@
+{
+  "spec": "capacity-chart/v1",
+  "type": "stacked",
+  "title": "AI MAKES MY JOB EASIER",
+  "caption": "Most staff agree, though a quarter are unsure.",
+  "source": "Capacity Staff Pulse, 2026",
+  "data": {
+    "rows": [
+      {
+        "label": "Strongly agree",
+        "values": [
+          23.4
+        ]
+      },
+      {
+        "label": "Agree",
+        "values": [
+          31.2
+        ]
+      },
+      {
+        "label": "Neutral",
+        "values": [
+          20.1
+        ]
+      },
+      {
+        "label": "Disagree",
+        "values": [
+          15.0
+        ]
+      },
+      {
+        "label": "Strongly disagree",
+        "values": [
+          10.4
+        ]
+      }
+    ]
+  },
+  "highlight": {
+    "row": "Agree"
+  },
+  "order": "data",
+  "style": {
+    "theme": "Yellow"
+  }
+}

@@ -39,19 +39,19 @@ First decide the core use case, then the chart.
 - Shares of a total: `stacked` (several shares) or `donut` (one share).
 - Over the limit: suggest splitting the chart or grouping the smallest values into "Other".
 
-## Hard rules (the renderer refuses specs that break these)
+## Hard rules (the renderer refuses specs that break these, except where noted)
 
-- `stacked`: values are percentages, none negative, adding up to 100 or less. Under 100 leaves part of the bar empty, so add the missing share as its own row (such as "Other").
+- `stacked`: values are percentages, none negative, adding up to 100 (up to 101 is accepted as rounding and scaled to fit). Under 100 leaves part of the bar empty, so add the missing share as its own row (such as "Other").
 - `donut`: one row, one value between 0 and 100.
 - `bar`, `bullet`, `grouped`, `bubble`, `line`: no negative values.
 - `bullet`: exactly two values per row, main then comparison.
-- `line`: at least three points to show a trend.
+- `line`: use at least three points. Two are drawn, with a warning, but don't show a trend.
 - Highlight one thing at most: one row, one series, or one column.
 
 ## Writing
 
 - **Title:** short and specific, a few words. It's shown in capitals. "BARRIERS TO AI ADOPTION", not "Chart 1".
-- **Caption:** the takeaway in one plain sentence. No hype, no exclamation marks.
+- **Caption:** the takeaway in one plain sentence. No hype, no exclamation marks. Say only what the numbers in the chart show; check words like "twice" or "most" against the data.
 - **Source:** where the data is from, as the person states it.
 - **Labels:** short. Long labels are shortened to fit.
 - **alt:** one sentence on what the chart shows and its main finding.
@@ -66,6 +66,7 @@ Required: `spec`, `type`, `data.rows` (each row has a `label` and a `values` lis
 - `highlight`: `bar`, `stacked`, `bullet`: `{ "row": "<label>" }`. `line`, `grouped`: `{ "series": "<name>" }`. `bubble`: `{ "row": … }` or `{ "column": … }`. `donut`: `true` or `false`.
 - `format`: `{ "unit": "none" | "dollar" | "percent", "abbreviate": true | false }`. Not used by `donut` and `stacked`, which are always percentages.
 - `values`: `true` or `false`, labels on bars (`bar`) or bubbles (`bubble`).
+- `order` (`stacked` only): `"size"` (default, largest first) or `"data"` (row order). Use `"data"` for answers with a natural order (Daily → Never, Agree → Disagree).
 - `axes`: x is the bottom axis, y the left one.
   - `bar`: `x: { title, labels: "angled" | "horizontal" }`, `y: { title, numbers, labelEvery: "start-end" | "every-other", density: "less" | "medium" | "more" }`
   - `line`: `x: { title }`, `y: { title, numbers, density }`

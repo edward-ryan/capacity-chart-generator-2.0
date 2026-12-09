@@ -4,7 +4,7 @@ import { cleanNumber, formatPlain } from './format';
 import { drawChart } from './draw';
 import { createMockP5, TextRecord } from './draw/mockP5';
 import { short } from './draw/common';
-import { assessCurrent } from './chartFit';
+import { assessCurrent, STACKED_ROUNDING_MAX } from './chartFit';
 import { chartInfo } from './chartTypes';
 import { isMultiSeries, seriesCount, seriesValue } from './series';
 
@@ -53,8 +53,10 @@ const dataChecks = (s: ChartSettings): CheckIssue[] => {
   }
   if (s.chartType === 'stacked') {
     const total = cleanNumber(data.reduce((a, d) => a + Math.max(0, d.value), 0));
-    if (total > 100.0001) {
+    if (total > STACKED_ROUNDING_MAX + 0.0001) {
       issues.push({ id: 'over-100', severity: 'error', message: `Values add up to ${formatPlain(total)}%. A horizontal stacked bar chart can only show up to 100%.`, fix: 'Check the values, or use a varied width bar to compare them.', step: 'data' });
+    } else if (total > 100.0001) {
+      issues.push({ id: 'rounding-100', severity: 'adjusted', message: `Values add up to ${formatPlain(total)}%, probably from rounding, so the bar is scaled to fit.`, fix: 'If the shares should add up to exactly 100%, check the values.', step: 'data' });
     } else if (total < 99.9999 && total > 0) {
       issues.push({ id: 'under-100', severity: 'warning', message: `Values add up to ${formatPlain(total)}%, so ${formatPlain(cleanNumber(100 - total))}% of the bar is left empty.`, fix: 'Add the missing share as its own row, such as “Other”.', step: 'data' });
     } else if (total === 0) {
