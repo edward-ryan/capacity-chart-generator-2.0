@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChartSettings } from '../types';
 import { getCanvasDimensions } from '../lib/chartTypes';
-import { drawChart } from '../lib/draw';
-import { createMockP5, svgString } from '../lib/draw/mockP5';
+import { drawChart, svgFromSettings } from '../lib/renderer';
 import { serializeSettings } from '../lib/settingsFile';
 
 declare const p5: any;
@@ -19,12 +18,8 @@ export const exportFilename = (s: ChartSettings) => {
   return `capacity-${slug}-${date}`;
 };
 
-export const buildSvg = (s: ChartSettings) => {
-  const { width, height } = getCanvasDimensions(s);
-  const p = createMockP5(width, height);
-  drawChart(p, s);
-  return svgString(p);
-};
+/** SVG download: drawn by the shared renderer. */
+export const buildSvg = (s: ChartSettings) => svgFromSettings(s);
 
 const triggerDownload = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob);

@@ -12,6 +12,7 @@ import { LINE_HIGHLIGHTS, highlightColor, highlightsSeries, isMultiSeries, white
 import { bulletStyles, groupedStyles } from '../lib/draw/hbar';
 import { lineStyles } from '../lib/draw/line';
 import { ChartDataRow } from '../types';
+import { THEMES } from '../lib/themes';
 
 type Update = (patch: Partial<ChartSettings>, groupKey?: string) => void;
 
@@ -460,14 +461,9 @@ export const TextStep: React.FC<StepProps> = ({ s, update, issues }) => (
 );
 
 // ── 4 Style ────────────────────────────────────────────────────────────────
-const LIGHT = [
-  { bg: '#FFFFFF', fg: '#000000' }, { bg: '#FFFFFF', fg: '#130831' }, { bg: '#C1BBD8', fg: '#000000' },
-  { bg: '#C1BBD8', fg: '#130831' }, { bg: '#E9FF70', fg: '#000000' },
-];
-const DARK = [
-  { bg: '#000000', fg: '#FFFFFF' }, { bg: '#130831', fg: '#FFFFFF' }, { bg: '#000000', fg: '#C1BBD8' },
-  { bg: '#130831', fg: '#C1BBD8' }, { bg: '#E6194D', fg: '#FFFFFF' }, { bg: '#0D63F8', fg: '#FFFFFF' },
-];
+// The approved color pairs, shared with the chart spec (lib/themes.ts).
+const LIGHT = THEMES.filter(x => x.group === 'light');
+const DARK = THEMES.filter(x => x.group === 'dark');
 
 export const StyleStep: React.FC<StepProps> = ({ s, update, issues }) => {
   const swatch = (p: { bg: string; fg: string }, i: number) => {

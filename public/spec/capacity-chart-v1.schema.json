@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capacity-chart-v1.schema.json",
+  "title": "Capacity chart spec, v1",
+  "description": "Describes one Capacity chart: its type, words, data and options. Drawn by the Capacity chart renderer (ChartGen and the <capacity-chart> web component). x is the bottom axis and y the left one for every chart type.",
+  "type": "object",
+  "required": ["spec", "type", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "spec": { "const": "capacity-chart/v1", "description": "Format and version." },
+    "type": {
+      "description": "Chart type. Parts of a whole: donut (one percentage), stacked (shares adding to 100%). Comparison: bar (one value per category, emphasize one), bullet (main value + comparison), bubble (rows × columns), grouped (2–3 values per group, use sparingly). Time series: line.",
+      "enum": ["donut", "stacked", "bar", "bullet", "bubble", "grouped", "line"]
+    },
+    "title": { "type": "string", "description": "Shown in capitals. Leave out for no title. Keep it short and specific." },
+    "caption": { "type": "string", "description": "One or two sentences under the title, usually the takeaway." },
+    "source": { "type": "string", "description": "Where the data comes from, shown at the bottom." },
+    "alt": { "type": "string", "description": "A sentence describing the chart for screen readers. Built from the title and data when left out." },
+    "data": {
+      "type": "object",
+      "required": ["rows"],
+      "additionalProperties": false,
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Names of the value columns, in order: lines (line), the two values (bullet: main, then comparison), bars in each group (grouped), or columns (bubble). Not used by donut, stacked or bar."
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "values"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "description": "Category, date or period." },
+              "values": { "type": "array", "items": { "type": "number" }, "minItems": 1, "description": "One number per series, as plain numbers (45, not \"45%\")." }
+            }
+          }
+        }
+      }
+    },
+    "highlight": {
+      "description": "What to emphasize. Rows and columns can be named by label or position (0 = first). bar, stacked, bullet: row. bubble: row or column, not both. line, grouped: series. donut: true or false.",
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "row": { "type": ["string", "integer"] },
+            "series": { "type": ["string", "integer"] },
+            "column": { "type": ["string", "integer"] }
+          }
+        }
+      ]
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Number formatting for bar, line, bullet, grouped and bubble charts. Donut and stacked always show percentages.",
+      "properties": {
+        "unit": { "enum": ["none", "dollar", "percent"] },
+        "abbreviate": { "type": "boolean", "description": "Show 1.2M instead of 1,200,000." }
+      }
+    },
+    "values": { "type": "boolean", "description": "Value labels on bars (bar) or bubbles (bubble)." },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Bottom axis. bar: title, labels. line: title. bullet and grouped: title, numbers, labelEvery, density.",
+          "properties": {
+            "title": { "type": "string" },
+            "labels": { "enum": ["angled", "horizontal"], "description": "bar only: how category labels sit under the bars." },
+            "numbers": { "type": "boolean" },
+            "labelEvery": { "enum": ["start-end", "every-other"] },
+            "density": { "enum": ["less", "medium", "more"], "description": "How many ticks." }
+          }
+        },
+        "y": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Left axis. bar: title, numbers, labelEvery, density. line: title, numbers, density. bubble: title (the row title, such as AGE).",
+          "properties": {
+            "title": { "type": "string" },
+            "numbers": { "type": "boolean" },
+            "labelEvery": { "enum": ["start-end", "every-other"] },
+            "density": { "enum": ["less", "medium", "more"] }
+          }
+        }
+      }
+    },
+    "donut": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "outer": { "type": "number", "minimum": 10, "maximum": 2000, "description": "Ring size; ChartGen's slider runs 150–700. The ring shrinks to fit if needed." },
+        "inner": { "type": "number", "minimum": 0, "maximum": 2000, "description": "Hole size; keep it at least 30 smaller than outer." }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "enum": ["light", "light-navy", "lilac", "lilac-navy", "yellow", "dark", "navy", "dark-lilac", "navy-lilac", "red", "blue"],
+          "description": "Approved background and color pair. Not used by line, bullet and grouped charts, which are always on white."
+        },
+        "highlightColor": {
+          "enum": ["blue", "red", "purple"],
+          "description": "line, bullet and grouped only: color of the highlighted line, row or series."
+        }
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Size in pixels: a preset (square 1500×1500, vertical 1500×2666, wide 2666×1500) or a custom width and height (300–8000).",
+      "properties": {
+        "size": { "enum": ["square", "vertical", "wide"] },
+        "width": { "type": "integer", "minimum": 300, "maximum": 8000 },
+        "height": { "type": "integer", "minimum": 300, "maximum": 8000 }
+      }
+    }
+  }
+}

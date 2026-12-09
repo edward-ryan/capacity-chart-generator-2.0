@@ -24,6 +24,8 @@ export interface ChartSettings {
   showCaption: boolean;
   source: string;
   showSource: boolean;
+  /** Screen reader description; built from the title and data when empty. */
+  alt?: string;
   data: ChartDataRow[];
   highlightedIndex?: number;
   /** Bubble matrix: the starred column (-1 for none). A row or a column can be starred, not both. */
