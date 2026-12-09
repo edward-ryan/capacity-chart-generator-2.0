@@ -103,7 +103,20 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
       </header>
 
-      <main key={useCase ?? 'start'} className={`cg-${motion} w-full max-w-[1480px] self-center flex flex-col gap-7 px-6 pt-11 pb-10`}>
+      <div className="flex-1 flex items-start">
+      {/* Left rail. Always reserved, so the cards start in the same place on both steps; on step 2 it holds the back rocker. */}
+      <div className="w-14 shrink-0 self-stretch relative">
+        {group && (
+          <button type="button" onClick={() => goTo(null)} aria-label="Back to all use cases"
+            className={`${motion === 'leave-back' || motion === 'exit' ? 'cg-rail-out' : 'cg-rail-in'} group sticky top-0 h-[calc(100vh-4rem)] w-full border-r flex flex-col items-center justify-center gap-4 bg-white hover:bg-[#F6F5FA] transition-colors`}
+            style={{ borderColor: line, color: muted }}>
+            <Icon name="arrow_back" className="!text-[18px] group-hover:text-[#4B3F8F]" />
+            <span className={`${label} [writing-mode:vertical-rl] rotate-180 whitespace-nowrap group-hover:text-[#4B3F8F]`}>All use cases</span>
+          </button>
+        )}
+      </div>
+
+      <main key={useCase ?? 'start'} className={`cg-${motion} flex-1 min-w-0 max-w-[1480px] mx-auto flex flex-col gap-7 px-6 pt-11 ${!group && lastSaved ? 'pb-32' : 'pb-10'}`}>
         {error && (
           <div role="alert" className="flex items-start gap-2 p-3 rounded border border-red-300 bg-red-50 text-[14px] text-red-800">
             <Icon name="error" className="!text-[16px]" />{error}
@@ -135,34 +148,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
               })}
             </div>
 
-            {lastSaved && (
-              <div className="cg-item flex items-stretch rounded-lg border bg-white hover:border-[#4B3F8F] transition-colors" style={{ ...order(6), borderColor: line }}>
-                <button type="button" onClick={() => exitThen('continue', onContinue)} className="flex-1 min-w-0 flex items-center justify-between gap-4 px-4 py-3 text-left">
-                  <span className="text-[14px] min-w-0">
-                    <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
-                    {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
-                  </span>
-                  <span className={`${label} shrink-0`} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
-                </button>
-                <button type="button" onClick={onClearSaved} aria-label="Clear the autosaved chart"
-                  className={`${label} shrink-0 border-l px-4 flex items-center gap-1.5 hover:text-[#4B3F8F]`} style={{ borderColor: line, color: muted }}>
-                  <Icon name="close" className="!text-[16px]" />Clear
-                </button>
-              </div>
-            )}
           </>
         ) : (
           <>
             <div className="flex flex-col gap-4">
-              {/* The back link shares the breadcrumb's row, so the heading sits where it does on step 1. */}
-              <div className="flex items-center gap-4 cg-item" style={order(0)}>
-                <button type="button" onClick={() => goTo(null)}
-                  className={`${label} flex items-center gap-1 whitespace-nowrap hover:text-[#4B3F8F]`} style={{ color: muted }}>
-                  <Icon name="arrow_back" className="!text-[16px]" />All use cases
-                </button>
-                <span aria-hidden="true" style={{ color: line }}>/</span>
-                <p className={label} style={{ color: accent }}>Step 2 of 2 · {group.label}</p>
-              </div>
+              <p className={`${label} cg-item`} style={{ ...order(0), color: accent }}>Step 2 of 2 · {group.label}</p>
               <h1 className="text-[28px] leading-[1.15] font-normal cg-item" style={order(1)}>Which chart fits your data?</h1>
               <p className="text-[14px] leading-[1.6] max-w-[640px] cg-item" style={{ ...order(2), color: muted }}>{group.description}</p>
             </div>
@@ -192,6 +182,28 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
           </>
         )}
       </main>
+      </div>
+
+      {/* Continue where you left off: pinned to the bottom of the window on step 1. */}
+      {!group && lastSaved && (
+        <div className={`${motion === 'leave-fwd' || motion === 'exit' ? 'cg-bar-out' : 'cg-bar-in'} fixed bottom-0 inset-x-0 z-10 bg-white border-t`} style={{ borderColor: line }}>
+          <div className="flex">
+            <div className="w-14 shrink-0" />
+            <div className="flex-1 min-w-0 max-w-[1480px] mx-auto px-6 flex items-stretch">
+              <button type="button" onClick={() => exitThen('continue', onContinue)} className="group flex-1 min-w-0 flex items-center gap-6 py-4 text-left">
+                <span className={`${label} shrink-0`} style={{ color: muted }}>Continue where you left off</span>
+                <span className="text-[14px] truncate">{lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}</span>
+                <span className={`${label} ml-auto shrink-0 hidden md:inline`} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
+                <span className={`${label} shrink-0 flex items-center gap-1 group-hover:text-[#4B3F8F]`}>Continue <Icon name="arrow_forward" className="!text-[16px]" /></span>
+              </button>
+              <button type="button" onClick={onClearSaved} aria-label="Clear the autosaved chart"
+                className={`${label} shrink-0 border-l ml-6 pl-6 flex items-center gap-1.5 hover:text-[#4B3F8F]`} style={{ borderColor: line, color: muted }}>
+                <Icon name="close" className="!text-[16px]" />Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

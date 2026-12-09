@@ -82,8 +82,14 @@
         .cg-editor-in > footer { animation: cg-from-bottom .5s var(--cg-ease) .12s both; }
         .cg-editor-in main { animation: cg-fade .3s ease-out .1s both; }
         .cg-editor-in main > * { animation: cg-settle .6s var(--cg-ease) .22s both; }
+        @keyframes cg-to-left { to { transform: translateX(-100%); } }
+        @keyframes cg-to-bottom { to { transform: translateY(100%); } }
+        .cg-rail-in { animation: cg-from-left .45s var(--cg-ease) .05s both; }
+        .cg-rail-out { animation: cg-to-left .22s ease-in both; }
+        .cg-bar-in { animation: cg-from-bottom .45s var(--cg-ease) .15s both; }
+        .cg-bar-out { animation: cg-to-bottom .22s ease-in both; }
         @media (prefers-reduced-motion: reduce) {
-            .cg-item, .cg-editor-in > header, .cg-editor-in aside, .cg-editor-in > footer, .cg-editor-in main, .cg-editor-in main > * { animation: none !important; }
+            .cg-item, .cg-rail-in, .cg-rail-out, .cg-bar-in, .cg-bar-out, .cg-editor-in > header, .cg-editor-in aside, .cg-editor-in > footer, .cg-editor-in main, .cg-editor-in main > * { animation: none !important; }
         }
         body {
             margin: 0;
