@@ -154,13 +154,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
         ) : (
           <>
             <div className="flex flex-col gap-4">
-              {/* The back link shares the breadcrumb's row, and hangs in the margin on wide screens, so the heading never moves. */}
-              <div className="relative flex items-center gap-4 cg-item" style={order(0)}>
+              {/* The back link shares the breadcrumb's row, so the heading sits where it does on step 1. */}
+              <div className="flex items-center gap-4 cg-item" style={order(0)}>
                 <button type="button" onClick={() => goTo(null)}
-                  className={`${label} flex items-center gap-1 whitespace-nowrap hover:text-[#4B3F8F] min-[1560px]:absolute min-[1560px]:right-full min-[1560px]:mr-10`} style={{ color: muted }}>
+                  className={`${label} flex items-center gap-1 whitespace-nowrap hover:text-[#4B3F8F]`} style={{ color: muted }}>
                   <Icon name="arrow_back" className="!text-[16px]" />All use cases
                 </button>
-                <span aria-hidden="true" className="min-[1560px]:hidden" style={{ color: line }}>/</span>
+                <span aria-hidden="true" style={{ color: line }}>/</span>
                 <p className={label} style={{ color: accent }}>Step 2 of 2 · {group.label}</p>
               </div>
               <h1 className="text-[28px] leading-[1.15] font-normal cg-item" style={order(1)}>Which chart fits your data?</h1>
@@ -174,10 +174,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
                   <span className={`flex flex-col gap-4 flex-1 ${c.available ? '' : 'opacity-50'}`}>
                   <span className="flex flex-col gap-1.5">
                     <span className="text-[24px] leading-[1.2]">{c.name}</span>
+                    {c.tag && <span className={label} style={{ color: accent }}>{c.tag}</span>}
                     {!c.available && <span className={label} style={{ color: muted }}>Coming soon</span>}
                   </span>
                   <ChartIcon id={c.id} />
-                  {c.tag && <span className={label} style={{ color: accent }}>{c.tag}</span>}
                   <span className="text-[14px] leading-[1.6]" style={{ color: muted }}>{c.use}</span>
                   <span className="text-[14px] leading-[1.6] pt-4 border-t" style={{ borderColor: line, color: muted }}>Example: {c.example}</span>
                   {c.max && c.max.count > 1 && (
