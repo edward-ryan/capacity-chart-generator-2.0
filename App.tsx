@@ -182,6 +182,8 @@ const App: React.FC = () => {
       <StartScreen
         lastSaved={lastSaved}
         onPick={type => startNew(type, true)}
+        onSkip={() => { startNew('bar', true); setStep('chart'); }}
+        onClearSaved={() => { try { localStorage.removeItem(AUTOSAVE_KEY); } catch { /* storage blocked */ } setLastSaved(null); }}
         onOpen={(settings, notes) => { history.reset(settings); setOpenNotes(notes); setStep('data'); setScreen('editor'); }}
         onContinue={() => { if (lastSaved) { history.reset(lastSaved.settings); setStep('data'); setScreen('editor'); } }}
       />

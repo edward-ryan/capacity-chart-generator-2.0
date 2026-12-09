@@ -9,6 +9,10 @@ interface StartScreenProps {
   onPick: (type: ChartType) => void;
   onOpen: (s: ChartSettings, notes: string[]) => void;
   onContinue: () => void;
+  /** Opens the editor straight away with the sample bar chart. */
+  onSkip: () => void;
+  /** Forgets the autosaved chart. */
+  onClearSaved: () => void;
 }
 
 type GroupId = ChartTypeInfo['group'];
@@ -50,7 +54,7 @@ const LightButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ 
  * 1. choose the core use case (parts of a whole, comparison, time series),
  * 2. choose a chart within it.
  */
-export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onOpen, onContinue }) => {
+export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onOpen, onContinue, onSkip, onClearSaved }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [useCase, setUseCase] = useState<GroupId | null>(null);
@@ -96,7 +100,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
     <div className="min-h-screen w-full flex flex-col bg-white" style={{ color: ink }}>
       <header className="h-16 shrink-0 bg-white border-b flex items-center justify-between px-6" style={{ borderColor: line }}>
         <Brand />
-        <LightButton onClick={() => fileRef.current?.click()}><Icon name="folder_open" className="!text-[16px]" />Open saved chart</LightButton>
+        <div className="flex items-center gap-2">
+          <LightButton onClick={() => fileRef.current?.click()}><Icon name="folder_open" className="!text-[16px]" />Open saved chart</LightButton>
+          <LightButton onClick={() => exitThen('skip', onSkip)}>Skip to editor<Icon name="arrow_forward" className="!text-[16px]" /></LightButton>
+        </div>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={openFile} aria-label="Open saved chart file" />
       </header>
 
@@ -115,14 +122,19 @@ export const StartScreen: React.FC<StartScreenProps> = ({ lastSaved, onPick, onO
             </div>
 
             {lastSaved && (
-              <button type="button" onClick={() => exitThen('continue', onContinue)} style={{ ...order(2), borderColor: line }}
-                className="cg-item flex items-center justify-between gap-4 rounded-lg border bg-white px-4 py-3 text-left hover:border-[#4B3F8F]" >
-                <span className="text-[14px]">
-                  <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
-                  {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
-                </span>
-                <span className={label} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
-              </button>
+              <div className="cg-item flex items-stretch rounded-lg border bg-white hover:border-[#4B3F8F] transition-colors" style={{ ...order(2), borderColor: line }}>
+                <button type="button" onClick={() => exitThen('continue', onContinue)} className="flex-1 min-w-0 flex items-center justify-between gap-4 px-4 py-3 text-left">
+                  <span className="text-[14px] min-w-0">
+                    <span className={`${label} block mb-1`} style={{ color: muted }}>Continue where you left off</span>
+                    {lastSaved.settings.title || 'Untitled chart'} · {chartInfo(lastSaved.settings.chartType).name}
+                  </span>
+                  <span className={`${label} shrink-0`} style={{ color: muted }}>{new Date(lastSaved.savedAt).toLocaleString()}</span>
+                </button>
+                <button type="button" onClick={onClearSaved} aria-label="Clear the autosaved chart"
+                  className={`${label} shrink-0 border-l px-4 flex items-center gap-1.5 hover:text-[#4B3F8F]`} style={{ borderColor: line, color: muted }}>
+                  <Icon name="close" className="!text-[16px]" />Clear
+                </button>
+              </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
